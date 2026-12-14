@@ -1,0 +1,234 @@
+/**
+ * Contract smoke test: hits every endpoint once and asserts the status
+ * and a key value. Run it with the API up:
+ *
+ *   npm run smoke
+ *
+ * Exits 1 if anything drifts. This is not a unit test — it's the cheap
+ * net that catches "we changed a service and broke three endpoints".
+ */
+
+const BASE = process.env.API_URL ?? "http://localhost:5000";
+
+type Check = {
+  name: string;
+  path: string;
+  method?: "GET" | "POST";
+  expect: number;
+  /** Return an error message, or null when the body looks right. */
+  verify?: (body: any) => string | null;
+};
+
+const checks: Check[] = [
+  { name: "GET /", path: "/", expect: 200 },
+
+  {
+    name: "reference/seasons",
+    path: "/api/reference/seasons",
+    expect: 200,
+    verify: (b) =>
+      b?.count === 19 && b?.data?.[0]?.season === 2008
+        ? null
+        : `count=${b?.count}, first=${b?.data?.[0]?.season}`,
+  },
+  {
+    name: "reference/overview",
+    path: "/api/reference/overview",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.deliveries === 295732 && b?.data?.players === 806
+        ? null
+        : JSON.stringify(b?.data),
+  },
+  {
+    name: "reference/teams",
+    path: "/api/reference/teams",
+    expect: 200,
+    verify: (b) => (b?.count === 15 ? null : `count=${b?.count}`),
+  },
+  {
+    name: "reference/venues",
+    path: "/api/reference/venues",
+    expect: 200,
+    verify: (b) => (b?.count === 36 ? null : `count=${b?.count}`),
+  },
+
+  {
+    name: "players/search?q=koh",
+    path: "/api/players/search?q=koh",
+    expect: 200,
+    verify: (b) => (b?.count === 3 ? null : `count=${b?.count}`),
+  },
+  {
+    name: "players/browse page 1",
+    path: "/api/players/browse?page=1&pageSize=5",
+    expect: 200,
+    verify: (b) =>
+      b?.total === 806 && b?.data?.length === 5
+        ? null
+        : `total=${b?.total}, rows=${b?.data?.length}`,
+  },
+  {
+    name: "players/112/profile (career)",
+    path: "/api/players/112/profile",
+    expect: 200,
+    verify: (b) => (b?.data?.batting?.runs === 9346 ? null : `runs=${b?.data?.batting?.runs}`),
+  },
+  {
+    name: "players/112/profile (2024)",
+    path: "/api/players/112/profile?season=2024",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.batting?.runs === 741 && b?.data?.bowling === null
+        ? null
+        : `runs=${b?.data?.batting?.runs}, bowling=${JSON.stringify(b?.data?.bowling)}`,
+  },
+  {
+    name: "players/112/splits/batting/phase",
+    path: "/api/players/112/splits/batting/phase",
+    expect: 200,
+    verify: (b) => (b?.count >= 3 ? null : `count=${b?.count}`),
+  },
+  {
+    name: "players/8/splits/bowling/phase",
+    path: "/api/players/8/splits/bowling/phase",
+    expect: 200,
+  },
+
+  {
+    name: "players/112/matchups/bowlers",
+    path: "/api/players/112/matchups/bowlers?limit=5",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.[0]?.bowler === "RA Jadeja" && b?.data?.[0]?.balls === 160
+        ? null
+        : JSON.stringify(b?.data?.[0]),
+  },
+  {
+    name: "players/8/matchups/batters",
+    path: "/api/players/8/matchups/batters?limit=5",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.[0]?.batter === "DA Warner" ? null : JSON.stringify(b?.data?.[0]),
+  },
+  {
+    name: "head-to-head 112 vs 8",
+    path: "/api/matchups/head-to-head?batterId=112&bowlerId=8",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.balls === 53 && b?.data?.runs === 72 && b?.data?.outs === 2
+        ? null
+        : JSON.stringify(b?.data),
+  },
+  {
+    name: "compare/batting 112 vs 170",
+    path: "/api/compare/batting?aId=112&bId=170",
+    expect: 200,
+    verify: (b) =>
+      b?.a?.stats?.runs === 9346 && b?.leaders?.sr === "b"
+        ? null
+        : `runs=${b?.a?.stats?.runs}, srLeader=${b?.leaders?.sr}`,
+  },
+  {
+    name: "compare/bowling 8 vs 49",
+    path: "/api/compare/bowling?aId=8&bId=49",
+    expect: 200,
+    verify: (b) =>
+      b?.leaders?.wickets === "a" && b?.leaders?.economy === "b"
+        ? null
+        : JSON.stringify(b?.leaders),
+  },
+
+  {
+    name: "leaderboards/batting/runs",
+    path: "/api/leaderboards/batting/runs?limit=3",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.[0]?.value === 9346 && b?.data?.[0]?.id === 112
+        ? null
+        : JSON.stringify(b?.data?.[0]),
+  },
+  {
+    name: "leaderboards/bowling/economy",
+    path: "/api/leaderboards/bowling/economy?limit=3",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.[0]?.name === "A Kumble" ? null : JSON.stringify(b?.data?.[0]),
+  },
+  {
+    name: "leaderboards/bowling/wickets 2024",
+    path: "/api/leaderboards/bowling/wickets?season=2024&limit=3",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.[0]?.value === 21 ? null : JSON.stringify(b?.data?.[0]),
+  },
+
+  // Negative paths: the errors are part of the contract too.
+  {
+    name: "404 unknown player",
+    path: "/api/players/999999/profile",
+    expect: 404,
+    verify: (b) => (b?.message === "Player not found" ? null : JSON.stringify(b)),
+  },
+  { name: "400 non-numeric id", path: "/api/players/abc/profile", expect: 400 },
+  {
+    name: "400 unknown split dimension",
+    path: "/api/players/112/splits/batting/nonsense",
+    expect: 400,
+  },
+  {
+    name: "404 unknown endpoint",
+    path: "/api/does-not-exist",
+    expect: 404,
+    verify: (b) => (b?.success === false ? null : "non-JSON body"),
+  },
+  {
+    name: "bulk list removed",
+    path: "/api/players",
+    expect: 404,
+    verify: (b) => (b?.success === false ? null : "non-JSON body"),
+  },
+  {
+    name: "writes removed",
+    path: "/api/players",
+    method: "POST",
+    expect: 404,
+    verify: (b) => (b?.success === false ? null : "non-JSON body"),
+  },
+];
+
+let failures = 0;
+
+for (const check of checks) {
+  let reason: string | null = null;
+
+  try {
+    const response = await fetch(`${BASE}${check.path}`, {
+      method: check.method ?? "GET",
+    });
+    const body = await response.json().catch(() => null);
+
+    if (response.status !== check.expect) {
+      reason = `got ${response.status}, expected ${check.expect}`;
+    } else if (check.verify) {
+      reason = check.verify(body);
+    }
+  } catch (error) {
+    reason = error instanceof Error ? error.message : "request failed";
+  }
+
+  if (reason) {
+    failures += 1;
+    console.log(`FAIL  ${check.name.padEnd(34)} ${reason}`);
+  } else {
+    console.log(`ok    ${check.name}`);
+  }
+}
+
+console.log(
+  failures === 0
+    ? `\n${checks.length} checks passed`
+    : `\n${failures} of ${checks.length} checks failed`,
+);
+
+process.exit(failures === 0 ? 0 : 1);

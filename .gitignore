@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------------------
+# Two independent projects live here (backend/, frontend/).
+# Each has its own .gitignore; this file covers what they miss.
+# ---------------------------------------------------------------------------
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Prisma client: regenerate with `npx prisma generate`
+backend/src/generated/
+backend/generated/
+
+# Raw Cricsheet JSON (~131 MB). Re-download, never commit.
+backend/data/
+
+# Secrets (backend/.env holds DATABASE_URL)
+.env
+.env.*
+!.env.example
+
+# Local AI/editor tooling that was installed into the project
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
+
+# Logs
+*.log
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

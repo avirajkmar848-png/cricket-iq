@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- fixed choices ----------
+
+enum Phase {
+  POWERPLAY
+  MIDDLE
+  DEATH
+  SUPEROVER
+}
+
+enum BowlingType {
+  PACE
+  SPIN
+  UNKNOWN
+}
+
+enum BattingHand {
+  RIGHT
+  LEFT
+  UNKNOWN
+}
+
+// ---------- people & places ----------
+
+model Player {
+  id             Int          @id @default(autoincrement())
+  name           String       @unique
+  country        String?
+  battingHand    BattingHand  @default(UNKNOWN)
+  battingStyle   String?
+  bowlingStyle   String?
+  bowlingType    BowlingType  @default(UNKNOWN)
+  role           String?
+  isWicketkeeper Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  battingDeliveries Delivery[] @relation("Batter")
+  bowlingDeliveries Delivery[] @relation("Bowler")
+
+  @@map("players")
+}
+
+model Team {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  shortName String   @unique
+  country   String?
+  createdAt DateTime @default(now())
+
+  matchesAsTeam1 Match[]    @relation("Team1")
+  matchesAsTeam2 Match[]    @relation("Team2")
+  matchesWon     Match[]    @relation("Winner")
+  tossesWon      Match[]    @relation("TossWinner")
+  deliveriesBat  Delivery[] @relation("DeliveriesBattingTeam")
+  deliveriesBowl Delivery[] @relation("DeliveriesBowlingTeam")
+
+  @@map("teams")
+}
+
+model Venue {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  city      String?
+  country   String?
+  createdAt DateTime @default(now())
+
+  matches    Match[]
+  deliveries Delivery[]
+
+  @@map("venues")
+}
+
+// ---------- matches ----------
+
+model Match {
+  id           Int      @id @default(autoincrement())
+  cricsheetId  String   @unique // lets us re-run the seed safely
+  date         DateTime
+  season       Int      // calendar year, e.g. 2008 (fixes the old bug)
+  venueId      Int
+  team1Id      Int
+  team2Id      Int
+  winnerId     Int?
+  tossWinnerId Int?
+  tossDecision String?
+  resultType   String?
+  createdAt    DateTime @default(now())
+
+  venue      Venue @relation(fields: [venueId], references: [id])
+  team1      Team  @relation("Team1", fields: [team1Id], references: [id])
+  team2      Team  @relation("Team2", fields: [team2Id], references: [id])
+  winner     Team? @relation("Winner", fields: [winnerId], references: [id])
+  tossWinner Team? @relation("TossWinner", fields: [tossWinnerId], references: [id])
+
+  deliveries Delivery[]
+
+  @@index([season])
+  @@index([venueId])
+  @@index([team1Id])
+  @@index([team2Id])
+  @@map("matches")
+}
+
+// ---------- one row per ball ----------
+
+model Delivery {
+  id            Int      @id @default(autoincrement())
+  matchId       Int
+  season        Int
+  venueId       Int
+  battingTeamId Int
+  bowlingTeamId Int
+  inning        Int
+  isSuperOver   Boolean  @default(false)
+  over          Int
+  ballInOver    Int
+  batterId      Int
+  bowlerId      Int
+  batRuns       Int      @default(0)
+  extras        Int      @default(0)
+  totalRuns     Int      @default(0)
+  isLegal       Boolean
+  isWide        Boolean  @default(false)
+  isNoBall      Boolean  @default(false)
+  isWicket      Boolean  @default(false)
+  wicketKind    String?
+  isBatterOut   Boolean  @default(false) // excludes "retired hurt"
+  cumRuns       Int
+  cumWickets    Int
+  ballsLeft     Int
+  target        Int?
+  phase         Phase
+
+  match       Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  venue       Venue   @relation(fields: [venueId], references: [id])
+  battingTeam Team    @relation("DeliveriesBattingTeam", fields: [battingTeamId], references: [id])
+  bowlingTeam Team    @relation("DeliveriesBowlingTeam", fields: [bowlingTeamId], references: [id])
+  batter      Player  @relation("Batter", fields: [batterId], references: [id])
+  bowler      Player  @relation("Bowler", fields: [bowlerId], references: [id])
+
+  @@index([matchId])
+  @@index([season])
+  @@index([phase])
+  @@index([venueId])
+  @@index([battingTeamId])
+  @@index([bowlingTeamId])
+  @@index([batterId])
+  @@index([bowlerId])
+  @@index([batterId, bowlerId])
+  @@index([batterId, bowlingTeamId])
+  @@map("deliveries")
+}
