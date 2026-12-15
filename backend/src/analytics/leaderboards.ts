@@ -12,7 +12,7 @@ import {
 } from './metrics.js'
 
 export type BattingMetric = 'runs' | 'sr' | 'avg' | 'fours' | 'sixes'
-export type BowlingMetric = 'wickets' | 'economy' | 'average' | 'dotPct'
+export type BowlingMetric = 'wickets' | 'economy' | 'average' | 'dotPct'|'strikeRate'
 
 export type LeaderboardOptions = {
   limit?: number
@@ -31,42 +31,63 @@ export type LeaderboardEntry<Stats> = {
 
 type MetricConfig<Stats> = {
   direction: 'asc' | 'desc'
-  /** Default qualification. Without it, 3 balls and one six tops the chart. */
+  /** Server-side default; 0 means no minimum. Callers can override it. */
   minBalls: number
-  minOuts?: number
-  minWickets?: number
   pick: (stats: Stats) => number
+  /** Sort key when it differs from the displayed value (0 wickets = no rate). */
+  rank?: (stats: Stats) => number
 }
 
 const BATTING_METRICS: Record<BattingMetric, MetricConfig<BattingStats>> = {
-  runs: { direction: 'desc', minBalls: 100, pick: (s) => s.runs },
-  sr: { direction: 'desc', minBalls: 300, pick: (s) => s.sr },
-  avg: { direction: 'desc', minBalls: 100, minOuts: 15, pick: (s) => s.avg },
-  fours: { direction: 'desc', minBalls: 100, pick: (s) => s.fours },
-  sixes: { direction: 'desc', minBalls: 100, pick: (s) => s.sixes },
+  runs: { direction: 'desc', minBalls: 0, pick: (s) => s.runs },
+  sr: { direction: 'desc', minBalls: 0, pick: (s) => s.sr },
+  avg: { direction: 'desc', minBalls: 0, pick: (s) => s.avg },
+  fours: { direction: 'desc', minBalls: 0, pick: (s) => s.fours },
+  sixes: { direction: 'desc', minBalls: 0, pick: (s) => s.sixes },
 }
 
 const BOWLING_METRICS: Record<BowlingMetric, MetricConfig<BowlingStats>> = {
-  wickets: { direction: 'desc', minBalls: 300, pick: (s) => s.wickets },
-  economy: { direction: 'asc', minBalls: 300, pick: (s) => s.economy },
-  average: { direction: 'asc', minBalls: 300, minWickets: 15, pick: (s) => s.average },
-  dotPct: { direction: 'desc', minBalls: 300, pick: (s) => s.dotPct },
+  wickets: { direction: 'desc', minBalls: 0, pick: (s) => s.wickets },
+  economy: { direction: 'asc', minBalls: 0, pick: (s) => s.economy },
+  average: {
+    direction: 'asc',
+    minBalls: 0,
+    pick: (s) => s.average,
+    // 0 wickets is "no average", not a perfect 0.00: rank it last.
+    rank: (s) => (s.wickets ? s.average : Number.POSITIVE_INFINITY),
+  },
+  strikeRate: {
+    direction: 'asc',
+    minBalls: 0,
+    pick: (s) => s.strikeRate,
+    // 0 wickets is "no rate", not a perfect rate: rank it last, never first.
+    rank: (s) => (s.wickets ? s.strikeRate : Number.POSITIVE_INFINITY),
+  },
+  dotPct: { direction: 'desc', minBalls: 0, pick: (s) => s.dotPct },
 }
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Math.trunc(value)))
 }
 
-function finish<Stats>(
+
+ function finish<Stats>(
   entries: { id: number; name: string; stats: Stats; value: number }[],
   direction: 'asc' | 'desc',
   ballsOf: (stats: Stats) => number,
   limit: number,
+  rankOf: (stats: Stats, value: number) => number = (_stats, value) => value,
 ): LeaderboardEntry<Stats>[] {
   entries.sort((a, b) => {
-    const diff = direction === 'desc' ? b.value - a.value : a.value - b.value
+    const aRank = rankOf(a.stats, a.value)
+    const bRank = rankOf(b.stats, b.value)
+
+    // Equal keys must fall through to the tie-break: Infinity - Infinity is NaN.
+    if (aRank !== bRank) {
+      return direction === 'desc' ? bRank - aRank : aRank - bRank
+    }
     // Tie-break on volume: the player who did it over more balls ranks higher.
-    return diff !== 0 ? diff : ballsOf(b.stats) - ballsOf(a.stats)
+    return ballsOf(b.stats) - ballsOf(a.stats)
   })
 
   return entries.slice(0, limit).map((entry, index) => ({ rank: index + 1, ...entry }))
@@ -80,10 +101,9 @@ export async function getBattingLeaderboard(
   const config = BATTING_METRICS[metric]
   if (!config) throw new Error(`Unknown batting metric: ${metric}`)
 
-  const limit = clamp(options.limit ?? 10, 1, 100)
+     const limit = clamp(options.limit ?? 10, 1, 100)
   const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
-  const minOuts = Math.max(0, options.minOuts ?? config.minOuts ?? 0)
-
+  const minOuts = Math.max(0, options.minOuts ?? 0)
   const rows = await prisma.$queryRaw<(BattingRow & {id:number ; name: string })[]>(Prisma.sql`
     SELECT
       p.id AS "id",
@@ -124,9 +144,9 @@ export async function getBowlingLeaderboard(
   const config = BOWLING_METRICS[metric]
   if (!config) throw new Error(`Unknown bowling metric: ${metric}`)
 
-  const limit = clamp(options.limit ?? 10, 1, 100)
+     const limit = clamp(options.limit ?? 10, 1, 100)
   const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
-  const minWickets = Math.max(0, options.minWickets ?? config.minWickets ?? 0)
+  const minWickets = Math.max(0, options.minWickets ?? 0)
 
   const rows = await prisma.$queryRaw<(BowlingRow & { id:number ;name: string })[]>(Prisma.sql`
     SELECT
@@ -164,5 +184,5 @@ export async function getBowlingLeaderboard(
     return [{ id, name, stats, value: config.pick(stats) }]
   })
   
-  return finish(entries, config.direction, (s) => s.balls, limit)
+  return finish(entries, config.direction, (s) => s.balls, limit,config.rank)
 }

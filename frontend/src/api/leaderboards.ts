@@ -14,6 +14,8 @@ type LeaderboardParams = {
   phase?: Phase | null
   limit?: number
   minBalls?: number
+  minOuts?: number
+  minWickets?: number
 }
 
 export const getBattingLeaderboard = (

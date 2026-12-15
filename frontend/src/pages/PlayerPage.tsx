@@ -21,6 +21,7 @@ import type {
   PlayerSummary,
 } from '../api/types'
 import SimilarPlayers from '../components/SimilarPlayers'
+import { teamBrand } from '../lib/teams'
 
 type Profile = {
   player: PlayerSummary
@@ -58,10 +59,17 @@ const DIMENSIONS: Record<Discipline, { key: AnyDimension; label: string }[]> = {
   ],
 }
 
-const BOWLING_KEYS: AnyDimension[] = ['phase', 'opponent', 'venue', 'batterHand']
+/**
+ * Almost every dimension exists for both disciplines. Exactly two do not:
+ * a batter has no "vs batter hand" split, and your own bowling has a single
+ * style, so "vs bowling style" would be a one-row chart.
+ */
+function isBattingOnly(value: AnyDimension): value is 'bowlerStyle' {
+  return value === 'bowlerStyle'
+}
 
-function isBowlingDimension(value: AnyDimension): value is BowlingSplitDimension {
-  return BOWLING_KEYS.includes(value)
+function isBowlingOnly(value: AnyDimension): value is 'batterHand' {
+  return value === 'batterHand'
 }
 
 const BATTING_METRICS: { key: ChartMetric; label: string }[] = [
@@ -81,27 +89,17 @@ const BOWLING_METRICS: { key: ChartMetric; label: string }[] = [
 
 const COUNT_METRICS: ChartMetric[] = ['runs', 'fours', 'sixes', 'wickets']
 
-const BATTING_COLUMNS: SplitColumn<BattingSplitRow>[] = [
-  { key: 'balls', label: 'Balls', render: (row) => fmtInt(row.balls) },
-  { key: 'runs', label: 'Runs', render: (row) => fmtInt(row.runs) },
-  { key: 'sr', label: 'SR', render: (row) => fmt(row.sr) },
-  { key: 'avg', label: 'Avg', render: (row) => fmt(row.avg) },
-  { key: 'dotPct', label: 'Dot%', render: (row) => fmt(row.dotPct) },
-]
-
 const BOWLING_COLUMNS: SplitColumn<BowlingSplitRow>[] = [
   { key: 'balls', label: 'Balls', render: (row) => fmtInt(row.balls) },
   { key: 'wickets', label: 'Wkts', render: (row) => fmtInt(row.wickets) },
   { key: 'economy', label: 'Econ', render: (row) => fmt(row.economy) },
   { key: 'average', label: 'Avg', render: (row) => fmt(row.average) },
+  { key: 'strikeRate', label: 'SR', render: (row) => (row.wickets > 0 ? fmt(row.strikeRate) : '—') },
   { key: 'dotPct', label: 'Dot%', render: (row) => fmt(row.dotPct) },
 ]
+const TOP_ROWS = 15
 
-const TOP_ROWS = 8
 
-function shorten(label: string, max = 26) {
-  return label.length > max ? `${label.slice(0, max - 1)}…` : label
-}
 
 function battingValue(row: BattingSplitRow, metric: ChartMetric): number {
   switch (metric) {
@@ -215,12 +213,13 @@ export default function PlayerPage() {
     // Never send a dimension the other endpoint would reject:
     // "vs Batter hand" means nothing about your own batting, and
     // "vs Bowling style" is a constant for your own bowling.
-    const battingDimension: SplitDimension = isBowlingDimension(dimension)
+    const battingDimension: SplitDimension = isBowlingOnly(dimension)
       ? 'phase'
       : dimension
-    const bowlingDimension: BowlingSplitDimension = isBowlingDimension(dimension)
-      ? dimension
-      : 'phase'
+    const bowlingDimension: BowlingSplitDimension =
+      isBattingOnly(dimension) || dimension === 'bowlingType'
+      ? 'phase'
+      : dimension
 
     const load = isBatting
       ? getBattingSplits(playerId, battingDimension, { season })
@@ -279,7 +278,8 @@ export default function PlayerPage() {
   const rows = discipline === 'batting' ? battingSplits : bowlingSplits
 
   const chartData = rows.slice(0, TOP_ROWS).map((row) => ({
-    label: shorten(row.label),
+    label: row.label,
+    full: row.label,
     value:
       discipline === 'batting'
         ? battingValue(row as BattingSplitRow, metric)
@@ -290,10 +290,21 @@ export default function PlayerPage() {
     metrics.find((item) => item.key === metric)?.label ?? 'Value'
   const formatValue = COUNT_METRICS.includes(metric) ? fmtInt : fmt
 
-  function switchDiscipline(next: Discipline) {
+    // Team colours only mean something for the Opponent split.
+  const opponentColor =
+    dimension === 'opponent'
+      ? (label: string) => teamBrand(label)?.color
+      : undefined
+
+    function switchDiscipline(next: Discipline) {
     setDiscipline(next)
     setMetric(next === 'batting' ? 'runs' : 'wickets')
-    if (next === 'bowling' && dimension === 'bowlingType') setDimension('phase')
+
+    // Drop a dimension the new discipline doesn't offer, instead of
+    // sending it to an endpoint that will reject it.
+    if (!DIMENSIONS[next].some((item) => item.key === dimension)) {
+      setDimension('phase')
+    }
   }
 
   return (
@@ -351,11 +362,15 @@ export default function PlayerPage() {
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Bowling
           </h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
             <StatCard label="Matches" value={fmtInt(bowling.matches)} />
             <StatCard label="Wickets" value={fmtInt(bowling.wickets)} />
             <StatCard label="Economy" value={fmt(bowling.economy)} />
             <StatCard label="Average" value={fmt(bowling.average)} />
+            <StatCard
+              label="Strike rate"
+              value={bowling.wickets > 0 ? fmt(bowling.strikeRate) : '—'}
+            />
             <StatCard label="Balls" value={fmtInt(bowling.balls)} />
             <StatCard label="Dot %" value={fmt(bowling.dotPct)} />
           </div>
@@ -427,14 +442,14 @@ export default function PlayerPage() {
 
             {!splitLoading && !splitError && discipline === 'batting' && (
               <>
-                <SplitChart data={chartData} valueLabel={activeMetricLabel} format={formatValue} />
+                <SplitChart data={chartData} valueLabel={activeMetricLabel} format={formatValue} colorOf={opponentColor} />
                 <SplitTable rows={battingSplits.slice(0, TOP_ROWS)} columns={BATTING_COLUMNS} />
               </>
             )}
 
             {!splitLoading && !splitError && discipline === 'bowling' && (
               <>
-                <SplitChart data={chartData} valueLabel={activeMetricLabel} format={formatValue} />
+                <SplitChart data={chartData} valueLabel={activeMetricLabel} format={formatValue} colorOf={opponentColor} />
                 <SplitTable rows={bowlingSplits.slice(0, TOP_ROWS)} columns={BOWLING_COLUMNS} />
               </>
             )}

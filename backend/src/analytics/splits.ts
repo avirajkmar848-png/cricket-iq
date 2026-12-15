@@ -51,6 +51,7 @@ type BowlingSplitRaw = {
   runs: number
   wickets: number
   dots: number
+  strikeRate: number
 }
 
 const PHASE_ORDER = ['POWERPLAY', 'MIDDLE', 'DEATH', 'SUPEROVER'] as const
@@ -204,6 +205,7 @@ export async function getBowlingSplit(
     economy: row.balls ? round(row.runs / (row.balls / 6)) : 0,
     average: row.wickets ? round(row.runs / row.wickets) : 0,
     dotPct: row.balls ? round((row.dots / row.balls) * 100) : 0,
+    strikeRate: row.wickets ? round(row.balls / row.wickets) : 0,
   }))
 }
 

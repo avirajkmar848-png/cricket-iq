@@ -5,9 +5,13 @@ type Props = {
 
 export default function StatCard({ label, value }: Props) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <p className="text-xs uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+    <div className="rounded-lg border border-line bg-ink-900 px-4 py-3.5">
+      <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-mute">
+        {label}
+      </p>
+      <p className="mt-1.5 font-display text-[27px] font-semibold leading-none text-chalk tabular-nums">
+        {value}
+      </p>
     </div>
   )
 }

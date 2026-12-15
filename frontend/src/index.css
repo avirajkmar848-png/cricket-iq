@@ -1,1 +1,64 @@
 @import "tailwindcss";
+
+@theme {
+  /* ---- Type ------------------------------------------------------------ */
+  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+
+  /* ---- Semantic palette ------------------------------------------------ */
+  --color-ink-950: #0a0b0d;
+  --color-ink-900: #101114;
+  --color-ink-850: #15171b;
+
+  --color-line: #23262c;
+  --color-line-strong: #31353d;
+
+  --color-chalk: #edeef0;
+  --color-dim: #a0a5ae;
+  --color-mute: #6b7280;
+
+  --color-accent: #e8b33c;
+  --color-accent-soft: #f3c65f;
+
+  /* ---- Retuned defaults ------------------------------------------------
+     Existing pages are written against slate/emerald. Remapping the ramp
+     gives the whole app the new palette without touching those files.
+     --------------------------------------------------------------------- */
+  --color-slate-950: #0a0b0d;
+  --color-slate-900: #101114;
+  --color-slate-800: #23262c;
+  --color-slate-700: #31353d;
+  --color-slate-600: #4b505a;
+  --color-slate-500: #6b7280;
+  --color-slate-400: #a0a5ae;
+  --color-slate-300: #c6cad1;
+  --color-slate-200: #dee1e5;
+  --color-slate-100: #edeef0;
+
+  --color-emerald-600: #c9971f;
+  --color-emerald-500: #e8b33c;
+  --color-emerald-400: #f3c65f;
+  --color-emerald-300: #f7d78b;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-ink-950);
+    color: var(--color-chalk);
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: #17120a;
+  }
+
+  /* Condensed numerals everywhere numbers are compared. */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

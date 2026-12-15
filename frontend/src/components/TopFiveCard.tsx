@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import PlayerAvatar from './PlayerAvatar'
 import { fmtInt } from '../lib/format'
 
 type Row = {
@@ -23,28 +24,34 @@ export default function TopFiveCard({
   format = fmtInt,
 }: Props) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <section className="rounded-lg border border-line bg-ink-900">
+      <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-mute">
           {title}
         </h2>
-        <Link to={href} className="text-xs text-emerald-400 hover:underline">
+        <Link
+          to={href}
+          className="text-[11px] text-dim transition-colors hover:text-accent"
+        >
           View all →
         </Link>
       </div>
 
-      <ol className="mt-2 divide-y divide-slate-800">
+      <ol className="divide-y divide-line">
         {rows.map((row, index) => (
           <li key={row.id}>
             <Link
               to={`/players/${row.id}`}
-              className="flex items-center gap-3 py-2.5 text-sm transition-colors hover:text-emerald-400"
+              className="group flex items-center gap-3 px-4 py-2.5"
             >
-              <span className="w-5 text-xs tabular-nums text-slate-500">
+              <span className="w-4 shrink-0 font-display text-[13px] font-semibold text-mute tabular-nums group-hover:text-accent">
                 {index + 1}
               </span>
-              <span className="flex-1 truncate font-medium">{row.name}</span>
-              <span className="tabular-nums text-slate-300">
+              <PlayerAvatar name={row.name} size={26} />
+              <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-chalk">
+                {row.name}
+              </span>
+              <span className="font-display text-[15px] font-semibold text-dim tabular-nums group-hover:text-chalk">
                 {format(row.value)}
               </span>
             </Link>
@@ -52,7 +59,9 @@ export default function TopFiveCard({
         ))}
       </ol>
 
-      <p className="mt-3 text-[11px] text-slate-500">{footnote}</p>
+      <p className="border-t border-line px-4 py-2.5 text-[10px] text-mute">
+        {footnote}
+      </p>
     </section>
   )
 }

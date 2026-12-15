@@ -39,14 +39,22 @@ const BOWLING_ROWS: CompareRowConfig<BowlingStats>[] = [
   { key: 'runs', label: 'Runs conceded', format: (s) => fmtInt(s.runs) },
   { key: 'wickets', label: 'Wickets', format: (s) => fmtInt(s.wickets), scored: true },
   { key: 'economy', label: 'Economy', format: (s) => fmt(s.economy), scored: true },
-  {
+    {
     key: 'average',
     label: 'Average',
     format: (s) => fmt(s.average),
     scored: true,
     unavailable: (s) => s.wickets === 0,
   },
+  {
+    key: 'strikeRate',
+    label: 'Strike rate',
+    format: (s) => fmt(s.strikeRate),
+    scored: true,
+    unavailable: (s) => s.wickets === 0,
+  },
   { key: 'dotPct', label: 'Dot %', format: (s) => fmt(s.dotPct), scored: true },
+
 ]
 
 

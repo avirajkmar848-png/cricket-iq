@@ -1,57 +1,73 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-
-type Props = {
-  data: { label: string; value: number }[]
-  valueLabel: string
-  format: (value: number) => string
+type Point = {
+  label: string
+  value: number
+  /** Explicit colour for this row; wins over `colorOf`. */
+  color?: string
 }
 
-export default function SplitChart({ data, valueLabel, format }: Props) {
+type Props = {
+  data: Point[]
+  valueLabel: string
+  format: (value: number) => string
+  colorOf?: (label: string) => string | undefined
+}
+
+const DEFAULT_BAR = '#e8b33c'
+
+export default function SplitChart({ data, valueLabel, format, colorOf }: Props) {
   if (data.length === 0) {
     return (
-      <p className="mt-4 rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+      <p className="mt-4 rounded-lg border border-line bg-ink-900 p-6 text-sm text-dim">
         No data for these filters.
       </p>
     )
   }
 
+  const max = Math.max(...data.map((point) => point.value), 1)
+
   return (
-    <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <ResponsiveContainer width="100%" height={data.length * 44 + 32}>
-        <BarChart
-          data={data}
-          layout="vertical"
-          margin={{ top: 4, right: 32, bottom: 4, left: 8 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-          <XAxis type="number" stroke="#64748b" tick={{ fontSize: 12 }} />
-          <YAxis
-            type="category"
-            dataKey="label"
-            width={190}
-            stroke="#64748b"
-            tick={{ fontSize: 11 }}
-          />
-          <Tooltip
-            formatter={(value) => [format(Number(value)), valueLabel]}
-            contentStyle={{
-              background: '#0f172a',
-              border: '1px solid #1e293b',
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-          />
-          <Bar dataKey="value" fill="#34d399" radius={[0, 4, 4, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="mt-4 overflow-hidden rounded-lg border border-line bg-ink-900">
+      <div className="flex items-baseline justify-between border-b border-line px-4 py-2.5">
+        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-mute">
+          {valueLabel}
+        </span>
+        <span className="text-[10px] text-mute tabular-nums">
+          {data.length} {data.length === 1 ? 'row' : 'rows'}
+        </span>
+      </div>
+
+      <ul className="divide-y divide-line">
+        {data.map((point) => {
+          const width =
+            point.value > 0 ? Math.max(2, (point.value / max) * 100) : 0
+          const colour = point.color ?? colorOf?.(point.label) ?? DEFAULT_BAR
+
+          return (
+            <li
+              key={point.label}
+              className="flex items-center gap-3 px-4 py-2"
+            >
+              <span
+                className="w-31 shrink-0 truncate text-[12px] text-dim sm:w-46"
+                title={point.label}
+              >
+                {point.label}
+              </span>
+
+              <span className="flex h-2 min-w-0 flex-1 items-center overflow-hidden rounded-full bg-ink-850">
+                <span
+                  className="h-full rounded-full"
+                  style={{ width: `${width}%`, background: colour }}
+                />
+              </span>
+
+              <span className="w-14 shrink-0 text-right font-display text-[13px] font-semibold text-chalk tabular-nums">
+                {format(point.value)}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

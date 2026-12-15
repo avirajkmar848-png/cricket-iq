@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { statsFilterSchema } from './stats_validator.js'
 
 export const BATTING_METRICS = ['runs', 'sr', 'avg', 'fours', 'sixes'] as const
-export const BOWLING_METRICS = ['wickets', 'economy', 'average', 'dotPct'] as const
+export const BOWLING_METRICS = ['wickets', 'economy', 'average', 'dotPct','strikeRate'] as const
 
 export const battingMetricSchema = z.enum(BATTING_METRICS)
 export const bowlingMetricSchema = z.enum(BOWLING_METRICS)

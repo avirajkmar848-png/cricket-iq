@@ -38,6 +38,7 @@ export type BowlingRow = {
 export type BowlingStats = BowlingRow & {
   economy: number
   average: number
+  strikeRate: number
   dotPct: number
 }
 
@@ -63,7 +64,8 @@ export function toBowlingStats(row: BowlingRow): BowlingStats {
   return {
     ...row,
     economy: row.balls ? round(row.runs / (row.balls / 6)) : 0,
-    average: row.wickets ? round(row.runs / row.wickets) : 0,
+        average: row.wickets ? round(row.runs / row.wickets) : 0,
+    strikeRate: row.wickets ? round(row.balls / row.wickets) : 0,
     dotPct: row.balls ? round((row.dots / row.balls) * 100) : 0,
   }
 }

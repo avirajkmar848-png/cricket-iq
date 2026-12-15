@@ -35,6 +35,7 @@ const BOWLING_METRICS: { key: BowlingMetric; label: string }[] = [
   { key: 'wickets', label: 'Wickets' },
   { key: 'economy', label: 'Economy' },
   { key: 'average', label: 'Average' },
+  { key: 'strikeRate', label: 'Strike rate' },
   { key: 'dotPct', label: 'Dot %' },
 ]
 
@@ -47,22 +48,17 @@ const PHASE_OPTIONS: { key: Phase | null; label: string }[] = [
 ]
 
 const PHASE_KEYS: Phase[] = ['POWERPLAY', 'MIDDLE', 'DEATH', 'SUPEROVER']
-const MIN_BALLS_OPTIONS = [100, 250, 500, 1000]
+const LIMIT_OPTIONS = [10, 25, 50, 100]
+const DEFAULT_LIMIT = 10
 
-/**
- * Each metric has its own default qualification on the server.
- * Mirrored here only to *describe* the filter, never to re-filter rows.
- */
-const DEFAULT_MIN_BALLS: Record<string, number> = {
-  runs: 100,
-  sr: 300,
-  avg: 100,
-  fours: 100,
-  sixes: 100,
-  wickets: 300,
-  economy: 300,
-  average: 300,
-  dotPct: 300,
+// Bounds mirror the API validator. Blank in the UI/URL = no minimum.
+const MAX_MIN_BALLS = 10000
+const MAX_MIN_DISMISSALS = 1000
+
+function parseMinimum(raw: string | null, max: number): number | null {
+  if (raw === null) return null
+  const value = Number(raw)
+  return Number.isInteger(value) && value > 0 && value <= max ? value : null
 }
 
 const BATTING_COLUMNS: Column<BattingStats>[] = [
@@ -79,10 +75,12 @@ const BOWLING_COLUMNS: Column<BowlingStats>[] = [
   { key: 'matches', label: 'Mat', render: (s) => fmtInt(s.matches) },
   { key: 'wickets', label: 'Wkts', render: (s) => fmtInt(s.wickets) },
   { key: 'economy', label: 'Econ', render: (s) => fmt(s.economy) },
-  { key: 'average', label: 'Avg', render: (s) => fmt(s.average) },
+ { key: 'average', label: 'Avg', render: (s) => (s.wickets>0 ? fmt(s.average):'\u2014') },
+  { key: 'strikeRate', label: 'SR', render: (s) => (s.wickets > 0 ? fmt(s.strikeRate) : '—') },
   { key: 'balls', label: 'Balls', render: (s) => fmtInt(s.balls) },
   { key: 'dotPct', label: 'Dot%', render: (s) => fmt(s.dotPct) },
 ]
+
 
 const PILL_BASE = 'rounded-lg border px-3 py-1.5 text-sm transition-colors'
 const PILL_ACTIVE = 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
@@ -117,8 +115,17 @@ export default function LeaderboardsPage() {
     ? (requestedPhase as Phase)
     : null
 
-  const rawMinBalls = Number(params.get('minBalls'))
-  const minBalls = MIN_BALLS_OPTIONS.includes(rawMinBalls) ? rawMinBalls : null
+      // 100+ ball thresholds can never be met in a Super over, so that phase
+  // gets its own option list and its own default. An old ?minBalls=100 in
+  // a hand-edited URL falls back to the default instead of emptying the table.
+    // Blank or out-of-range values in the URL mean "no minimum".
+  const minBalls = parseMinimum(params.get('minBalls'), MAX_MIN_BALLS)
+  const minOuts = parseMinimum(params.get('minOuts'), MAX_MIN_DISMISSALS)
+  const minWickets = parseMinimum(params.get('minWickets'), MAX_MIN_DISMISSALS)
+
+  // "?limit=abc" or "?limit=500" falls back to 10 instead of reaching the API.
+  const rawLimit = Number(params.get('limit'))
+  const limit = LIMIT_OPTIONS.includes(rawLimit) ? rawLimit : DEFAULT_LIMIT
 
   const [battingRows, setBattingRows] = useState<LeaderboardEntry<BattingStats>[]>([])
   const [bowlingRows, setBowlingRows] = useState<LeaderboardEntry<BowlingStats>[]>([])
@@ -130,8 +137,17 @@ export default function LeaderboardsPage() {
     setLoading(true)
     setError(null)
 
-    const query = { season, phase, minBalls: minBalls ?? undefined }
-
+            const query = {
+      season,
+      phase,
+      limit,
+      minBalls: minBalls ?? undefined,
+      minOuts: metric === 'avg' && minOuts ? minOuts : undefined,
+      minWickets:
+        (metric === 'average' || metric === 'strikeRate') && minWickets
+          ? minWickets
+          : undefined,
+    }
     const load =
       discipline === 'batting'
         ? getBattingLeaderboard(metric as BattingMetric, query).then((response) => {
@@ -154,7 +170,7 @@ export default function LeaderboardsPage() {
     return () => {
       active = false
     }
-  }, [discipline, metric, season, phase, minBalls])
+  }, [discipline, metric, season, phase, minBalls, minOuts, minWickets, limit])
 
   function update(next: Record<string, string | null>) {
     const copy = new URLSearchParams(params)
@@ -167,17 +183,43 @@ export default function LeaderboardsPage() {
     setParams(copy, { replace: true })
   }
 
-  const effectiveMinBalls = minBalls ?? DEFAULT_MIN_BALLS[metric] ?? 0
-  const qualification =
-    metric === 'avg'
-      ? `${effectiveMinBalls} balls faced and 15 outs`
-      : metric === 'average'
-        ? `${effectiveMinBalls} balls bowled and 15 wickets`
-        : `${effectiveMinBalls} balls`
+  // In a Super over the server defaults fall to 1 ball; everywhere else they
+  // are the per-metric volumes in DEFAULT_MIN_BALLS.
+    const isBatting = discipline === 'batting'
+  const qualificationParts: string[] = []
 
-  const hasFilters = ['discipline', 'metric', 'season', 'phase', 'minBalls'].some(
-    (key) => params.has(key),
-  )
+  if (minBalls) {
+    qualificationParts.push(
+      `${fmtInt(minBalls)} balls ${isBatting ? 'faced' : 'bowled'}`,
+    )
+  }
+  if (isBatting && metric === 'avg' && minOuts) {
+    qualificationParts.push(`${fmtInt(minOuts)} ${minOuts === 1 ? 'out' : 'outs'}`)
+  }
+  if (
+    !isBatting &&
+    (metric === 'average' || metric === 'strikeRate') &&
+    minWickets
+  ) {
+    qualificationParts.push(
+      `${fmtInt(minWickets)} ${minWickets === 1 ? 'wicket' : 'wickets'}`,
+    )
+  }
+
+  const qualification =
+    qualificationParts.length > 0 ? qualificationParts.join(' and ') : null
+  
+    
+      const hasFilters = [
+    'discipline',
+    'metric',
+    'season',
+    'phase',
+    'minBalls',
+    'minOuts',
+    'minWickets',
+    'limit',
+  ].some((key) => params.has(key))
 
   const activePhaseLabel =
     PHASE_OPTIONS.find((item) => item.key === phase)?.label ?? 'All phases'
@@ -214,10 +256,12 @@ export default function LeaderboardsPage() {
         {DISCIPLINES.map((item) => (
           <button
             key={item.key}
-            onClick={() =>
+                        onClick={() =>
               update({
                 discipline: item.key,
                 metric: item.key === 'batting' ? 'runs' : 'wickets',
+                minOuts: null,
+                minWickets: null,
               })
             }
             className={`${PILL_BASE} ${
@@ -233,7 +277,14 @@ export default function LeaderboardsPage() {
         {metricOptions.map((item) => (
           <button
             key={item.key}
-            onClick={() => update({ metric: item.key })}
+                       onClick={() => {
+              const next: Record<string, string | null> = { metric: item.key }
+              if (item.key !== 'avg') next.minOuts = null
+              if (item.key !== 'average' && item.key !== 'strikeRate') {
+                next.minWickets = null
+              }
+              update(next)
+            }}
             className={`${PILL_BASE} ${metric === item.key ? PILL_ACTIVE : PILL_IDLE}`}
           >
             {item.label}
@@ -248,7 +299,7 @@ export default function LeaderboardsPage() {
         {PHASE_OPTIONS.map((item) => (
           <button
             key={item.label}
-            onClick={() => update({ phase: item.key })}
+                                    onClick={() => update({ phase: item.key })}
             className={`${PILL_BASE} ${phase === item.key ? PILL_ACTIVE : PILL_IDLE}`}
           >
             {item.label}
@@ -257,21 +308,92 @@ export default function LeaderboardsPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-2 text-sm text-slate-400">
+                <label className="flex items-center gap-2 text-sm text-slate-400">
           Min balls
-          <select
+          <input
+            type="number"
+            min={1}
+            max={MAX_MIN_BALLS}
+            step={1}
+            placeholder="Any"
             value={minBalls ?? ''}
-            onChange={(event) => update({ minBalls: event.target.value || null })}
+            onChange={(event) =>
+              update({
+                minBalls:
+                  parseMinimum(event.target.value, MAX_MIN_BALLS)?.toString() ?? null,
+              })
+            }
+            className="w-24 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-600"
+          />
+        </label>
+
+        {discipline === 'batting' && metric === 'avg' && (
+          <label className="flex items-center gap-2 text-sm text-slate-400">
+            Min outs
+            <input
+              type="number"
+              min={1}
+              max={MAX_MIN_DISMISSALS}
+              step={1}
+              placeholder="Any"
+              value={minOuts ?? ''}
+              onChange={(event) =>
+                update({
+                  minOuts:
+                    parseMinimum(event.target.value, MAX_MIN_DISMISSALS)?.toString() ??
+                    null,
+                })
+              }
+              className="w-24 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-600"
+            />
+          </label>
+        )}
+
+        {discipline === 'bowling' &&
+          (metric === 'average' || metric === 'strikeRate') && (
+            <label className="flex items-center gap-2 text-sm text-slate-400">
+              Min wickets
+              <input
+                type="number"
+                min={1}
+                max={MAX_MIN_DISMISSALS}
+                step={1}
+                placeholder="Any"
+                value={minWickets ?? ''}
+                onChange={(event) =>
+                  update({
+                    minWickets:
+                      parseMinimum(event.target.value, MAX_MIN_DISMISSALS)?.toString() ??
+                      null,
+                  })
+                }
+                className="w-24 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-600"
+              />
+            </label>
+          )}
+
+        <label className="flex items-center gap-2 text-sm text-slate-400">
+          Show
+          <select
+            value={limit}
+            onChange={(event) =>
+              update({
+                limit:
+                  Number(event.target.value) === DEFAULT_LIMIT
+                    ? null
+                    : event.target.value,
+              })
+            }
             className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
           >
-            <option value="">Metric default</option>
-            {MIN_BALLS_OPTIONS.map((value) => (
+            {LIMIT_OPTIONS.map((value) => (
               <option key={value} value={value}>
-                {value}
+                Top {value}
               </option>
             ))}
           </select>
         </label>
+
 
         {hasFilters && (
           <button
@@ -302,11 +424,13 @@ export default function LeaderboardsPage() {
         />
       )}
 
-      {!loading && !error && (
+            {!loading && !error && (
         <p className="mt-3 text-xs text-slate-500">
-          Qualification: at least {qualification}. The Min balls control
-          overrides the metric's default.
+          {qualification
+            ? `Qualification: at least ${qualification}.`
+            : 'No minimum applied: every player is ranked. Set Min balls to filter out small samples.'}
         </p>
+      
       )}
     </div>
   )

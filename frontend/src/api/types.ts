@@ -42,12 +42,12 @@ export type BowlingStats = {
   dots: number
   economy: number
   average: number
+  strikeRate: number
   dotPct: number
 }
 
 export type BattingMetric = 'runs' | 'sr' | 'avg' | 'fours' | 'sixes'
-export type BowlingMetric = 'wickets' | 'economy' | 'average' | 'dotPct'
-
+export type BowlingMetric = 'wickets' | 'economy' | 'average' | 'dotPct' | 'strikeRate'
 export type LeaderboardEntry<S> = {
   id:number
   rank: number
@@ -248,4 +248,100 @@ export type PartnershipListResponse = {
   minRuns: number
   season: number | null
   data: PartnershipRow[]
+}
+export type TeamOverviewRow = {
+  id: number
+  name: string
+  shortName: string
+  matches: number
+  wins: number
+  seasons: number[]
+  titles: number[]
+}
+
+export type TeamSeasonRow = {
+  season: number
+  played: number
+  won: number
+  lost: number
+  noResult: number
+  winPct: number
+}
+
+export type TeamHeadToHeadRow = {
+  id: number
+  name: string
+  shortName: string
+  played: number
+  won: number
+  lost: number
+  noResult: number
+}
+
+export type TeamVenueRow = { name: string; matches: number }
+
+export type TeamLeaderBatting = BattingStats & { id: number; name: string }
+export type TeamLeaderBowling = BowlingStats & { id: number; name: string }
+
+export type TeamProfile = {
+  id: number
+  name: string
+  shortName: string
+  record: {
+    played: number
+    won: number
+    lost: number
+    noResult: number
+    winPct: number
+  }
+  firstSeason: number
+  lastSeason: number
+  titles: number[]
+  seasons: TeamSeasonRow[]
+  headToHead: TeamHeadToHeadRow[]
+  venues: TeamVenueRow[]
+  battingLeaders: TeamLeaderBatting[]
+  bowlingLeaders: TeamLeaderBowling[]
+}
+
+export type TeamListResponse = {
+  success: boolean
+  count: number
+  data: TeamOverviewRow[]
+}
+
+export type TeamProfileResponse = {
+  success: boolean
+  data: TeamProfile
+}
+
+export type ChaseBucket = {
+  label: string
+  situations: number
+  winPct: number
+}
+
+export type SteepestChase = {
+  matchId: number
+  season: number
+  team: { id: number; name: string; shortName: string }
+  opponent: { id: number; name: string; shortName: string }
+  peakRequiredRate: number
+  wicketsInHand: number
+  ballsLeft: number
+}
+
+export type ChaseSummary = {
+  season: number | null
+  chases: number
+  situations: number
+  winPct: number
+  byRequiredRate: ChaseBucket[]
+  byWickets: ChaseBucket[]
+  steepest: SteepestChase[]
+}
+
+export type ChaseSummaryResponse = {
+  success: boolean
+  data: ChaseSummary
 }

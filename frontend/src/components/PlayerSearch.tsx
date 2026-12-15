@@ -47,7 +47,7 @@ export default function PlayerSearch() {
   }
 
   return (
-    <div className="relative ml-auto w-64">
+    <div className="relative w-64">
       <input
         value={term}
         onChange={(event) => setTerm(event.target.value)}
@@ -58,11 +58,10 @@ export default function PlayerSearch() {
           if (event.key === 'Escape') setOpen(false)
         }}
         placeholder="Search players…"
-        className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-      />
+        className="w-full rounded-md border border-line bg-ink-900 px-3 py-1.5 text-[13px] text-chalk placeholder:text-mute focus:border-accent/70 focus:outline-none"      />
 
       {open && results.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-xl">
+                <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-line bg-ink-900 shadow-2xl shadow-black/60">
           {results.map((player) => (
             <li key={player.id}>
               <button
@@ -70,8 +69,7 @@ export default function PlayerSearch() {
                   event.preventDefault()
                   goTo(player)
                 }}
-                className="w-full px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
-              >
+                className="w-full px-3 py-2 text-left text-[13px] text-dim hover:bg-ink-850 hover:text-chalk"              >
                 {player.name}
               </button>
             </li>

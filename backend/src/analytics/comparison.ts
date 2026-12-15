@@ -36,6 +36,7 @@ const BOWLING_SCORED: MetricSpec<BowlingStats>[] = [
   { key: 'wickets', better: 'higher' },
   { key: 'economy', better: 'lower' },
   { key: 'average', better: 'lower' },
+  { key: 'strikeRate', better: 'lower' },
   { key: 'dotPct', better: 'higher' },
 ]
 

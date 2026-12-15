@@ -6,6 +6,8 @@ import matchupRoutes from "./routes/matchup_routes.js";
 import compareRoutes from "./routes/compare_routes.js";
 import referenceRoutes from "./routes/reference_routes.js";
 import partnershipRoutes from "./routes/partnership_routes.js";
+import teamRoutes from "./routes/team_routes.js";
+import chaseRoutes from "./routes/chase_routes.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 5000);
@@ -40,6 +42,8 @@ app.use("/api/leaderboards", leaderboardRoutes);
 app.use("/api/matchups", matchupRoutes);
 app.use("/api/compare", compareRoutes);
 app.use("/api/reference", referenceRoutes);
+app.use("/api/teams", teamRoutes);
+app.use("/api/chases", chaseRoutes);
 
 // Anything under /api that no route claimed is a JSON 404, not Express's HTML page.
 app.use("/api", (_req, res) => {
