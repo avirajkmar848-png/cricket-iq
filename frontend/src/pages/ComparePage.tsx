@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { compareBatting, compareBowling } from '../api/compare'
-import { getPlayerProfile } from '../api/players'
 import { getSeasons } from '../api/reference'
 import CompareTable, { type CompareRowConfig } from '../components/CompareTable'
 import PlayerPicker from '../components/PlayerPicker'

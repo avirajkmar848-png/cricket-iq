@@ -13,6 +13,8 @@ import TeamsPage from './pages/TeamsPage'
 import TeamPage from './pages/TeamPage'
 import ExplorePage from './pages/ExplorePage'
 import ChasePressurePage from './pages/ChasePressurePage'
+import RecordsPage from './pages/RecordsPage'
+import SeasonsPage from './pages/SeasonsPage'
 
 export default function App() {
   return (
@@ -33,6 +35,8 @@ export default function App() {
           <Route path="partnerships" element={<Navigate to="/explore/partnerships" replace />} />
           <Route path="*" element={<NotFoundPage />} />
                     <Route path="explore/chase-pressure" element={<ChasePressurePage />} />
+                    <Route path="explore/records" element={<RecordsPage />} />
+                    <Route path="explore/seasons" element={<SeasonsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -104,24 +104,37 @@ export async function getBattingLeaderboard(
      const limit = clamp(options.limit ?? 10, 1, 100)
   const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
   const minOuts = Math.max(0, options.minOuts ?? 0)
-  const rows = await prisma.$queryRaw<(BattingRow & {id:number ; name: string })[]>(Prisma.sql`
+    const rows = await prisma.$queryRaw<(BattingRow & { id: number; name: string })[]>(Prisma.sql`
+    WITH per_match AS (
+      SELECT
+        d."batterId" AS "playerId",
+        d."matchId",
+        COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
+        COALESCE(SUM(d."batRuns"), 0)::int AS "runs",
+        COUNT(*) FILTER (WHERE d."isBatterOut")::int AS "outs",
+        COUNT(*) FILTER (WHERE d."batRuns" = 4)::int AS "fours",
+        COUNT(*) FILTER (WHERE d."batRuns" = 6)::int AS "sixes",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 0)::int AS "dots"
+      FROM deliveries d
+      JOIN venues v ON v.id = d."venueId"
+      JOIN teams opp ON opp.id = d."bowlingTeamId"
+      JOIN players bp ON bp.id = d."bowlerId"
+      WHERE TRUE
+      ${filterSql(filter)}
+      GROUP BY d."batterId", d."matchId"
+    )
     SELECT
       p.id AS "id",
       p.name AS "name",
-      COUNT(DISTINCT d."matchId")::int AS "matches",
-      COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
-      COALESCE(SUM(d."batRuns"), 0)::int AS "runs",
-      COUNT(*) FILTER (WHERE d."isBatterOut")::int AS "outs",
-      COUNT(*) FILTER (WHERE d."batRuns" = 4)::int AS "fours",
-      COUNT(*) FILTER (WHERE d."batRuns" = 6)::int AS "sixes",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 0)::int AS "dots"
-    FROM deliveries d
-    JOIN players p ON p.id = d."batterId"
-    JOIN venues v ON v.id = d."venueId"
-    JOIN teams opp ON opp.id = d."bowlingTeamId"
-    JOIN players bp ON bp.id = d."bowlerId"
-    WHERE TRUE
-    ${filterSql(filter)}
+      COUNT(*)::int AS "matches",
+      SUM(m."balls")::int AS "balls",
+      SUM(m."runs")::int AS "runs",
+      SUM(m."outs")::int AS "outs",
+      SUM(m."fours")::int AS "fours",
+      SUM(m."sixes")::int AS "sixes",
+      SUM(m."dots")::int AS "dots"
+    FROM per_match m
+    JOIN players p ON p.id = m."playerId"
     GROUP BY p.id, p.name
   `)
 
@@ -148,34 +161,45 @@ export async function getBowlingLeaderboard(
   const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
   const minWickets = Math.max(0, options.minWickets ?? 0)
 
-  const rows = await prisma.$queryRaw<(BowlingRow & { id:number ;name: string })[]>(Prisma.sql`
+    const rows = await prisma.$queryRaw<(BowlingRow & { id: number; name: string })[]>(Prisma.sql`
+    WITH per_match AS (
+      SELECT
+        d."bowlerId" AS "playerId",
+        d."matchId",
+        COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
+        COALESCE(SUM(d."totalRuns"), 0)::int AS "runs",
+        COUNT(*) FILTER (
+          WHERE d."isWicket"
+            AND d."wicketKind" IS NOT NULL
+            AND d."wicketKind" NOT IN (
+              'run out',
+              'retired out',
+              'retired hurt',
+              'obstructing the field',
+              'timed out'
+            )
+        )::int AS "wickets",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."totalRuns" = 0)::int AS "dots"
+      FROM deliveries d
+      JOIN venues v ON v.id = d."venueId"
+      JOIN teams opp ON opp.id = d."battingTeamId"
+      JOIN players bp ON bp.id = d."bowlerId"
+      WHERE TRUE
+      ${filterSql(filter)}
+      GROUP BY d."bowlerId", d."matchId"
+    )
     SELECT
-      bp.id AS "id",
-      bp.name AS "name",
-      COUNT(DISTINCT d."matchId")::int AS "matches",
-      COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
-      COALESCE(SUM(d."totalRuns"), 0)::int AS "runs",
-      COUNT(*) FILTER (
-        WHERE d."isWicket"
-          AND d."wicketKind" IS NOT NULL
-          AND d."wicketKind" NOT IN (
-            'run out',
-            'retired out',
-            'retired hurt',
-            'obstructing the field',
-            'timed out'
-          )
-      )::int AS "wickets",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."totalRuns" = 0)::int AS "dots"
-    FROM deliveries d
-    JOIN players bp ON bp.id = d."bowlerId"
-    JOIN venues v ON v.id = d."venueId"
-    JOIN teams opp ON opp.id = d."battingTeamId"
-    WHERE TRUE
-    ${filterSql(filter)}
-    GROUP BY bp.id, bp.name
+      p.id AS "id",
+      p.name AS "name",
+      COUNT(*)::int AS "matches",
+      SUM(m."balls")::int AS "balls",
+      SUM(m."runs")::int AS "runs",
+      SUM(m."wickets")::int AS "wickets",
+      SUM(m."dots")::int AS "dots"
+    FROM per_match m
+    JOIN players p ON p.id = m."playerId"
+    GROUP BY p.id, p.name
   `)
-
     const entries = rows.flatMap((row) => {
     const { id, name, ...counts } = row
     const stats = toBowlingStats(counts)

@@ -345,3 +345,84 @@ export type ChaseSummaryResponse = {
   success: boolean
   data: ChaseSummary
 }
+
+export type RecordTeamTotal = {
+  matchId: number
+  season: number
+  team: string
+  opponent: string
+  venue: string
+  runs: number
+  wickets: number
+}
+
+export type RecordHighestScore = {
+  matchId: number
+  season: number
+  player: { id: number; name: string }
+  team: string
+  opponent: string
+  runs: number
+  balls: number
+  notOut: boolean
+}
+
+export type RecordBestBowling = {
+  matchId: number
+  season: number
+  player: { id: number; name: string }
+  team: string
+  opponent: string
+  wickets: number
+  runs: number
+  balls: number
+}
+
+export type RecordWinByRuns = {
+  matchId: number
+  season: number
+  winner: string
+  loser: string
+  winnerRuns: number
+  loserRuns: number
+  margin: number
+}
+
+export type RecordWinByWickets = {
+  matchId: number
+  season: number
+  winner: string
+  loser: string
+  wickets: number
+  balls: number
+}
+
+export type RecordsData = {
+  highestTotals: RecordTeamTotal[]
+  lowestTotals: RecordTeamTotal[]
+  highestScores: RecordHighestScore[]
+  bestBowling: RecordBestBowling[]
+  biggestWinsByRuns: RecordWinByRuns[]
+  biggestWinsByWickets: RecordWinByWickets[]
+}
+
+export type RecordsResponse = {
+  success: boolean
+  data: RecordsData
+}
+
+export type SeasonFinalSummary = {
+  season: number
+  champion: { id: number; name: string; shortName: string }
+  runnerUp: { id: number; name: string; shortName: string }
+  finalDate: string
+  venue: string
+  margin: number
+  marginType: 'runs' | 'wickets'
+}
+
+export type SeasonsResponse = {
+  success: boolean
+  count: number
+  data: SeasonSummary[]
+}

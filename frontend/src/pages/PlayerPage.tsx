@@ -89,6 +89,14 @@ const BOWLING_METRICS: { key: ChartMetric; label: string }[] = [
 
 const COUNT_METRICS: ChartMetric[] = ['runs', 'fours', 'sixes', 'wickets']
 
+const BATTING_COLUMNS: SplitColumn<BattingSplitRow>[] = [
+  { key: 'balls', label: 'Balls', render: (row) => fmtInt(row.balls) },
+  { key: 'runs', label: 'Runs', render: (row) => fmtInt(row.runs) },
+  { key: 'sr', label: 'SR', render: (row) => fmt(row.sr) },
+  { key: 'avg', label: 'Avg', render: (row) => fmt(row.avg) },
+  { key: 'dotPct', label: 'Dot%', render: (row) => fmt(row.dotPct) },
+]
+
 const BOWLING_COLUMNS: SplitColumn<BowlingSplitRow>[] = [
   { key: 'balls', label: 'Balls', render: (row) => fmtInt(row.balls) },
   { key: 'wickets', label: 'Wkts', render: (row) => fmtInt(row.wickets) },

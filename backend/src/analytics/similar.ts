@@ -198,26 +198,54 @@ export async function getSimilarBatters(
   const minBalls = options.minBalls ?? 500
   const limit = options.limit ?? 5
 
-  const rows = await prisma.$queryRaw<BattingCohortRow[]>`
+    const rows = await prisma.$queryRaw<BattingCohortRow[]>`
+    WITH per_match AS (
+      SELECT
+        d."batterId" AS "playerId",
+        d."matchId",
+        COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
+        COALESCE(SUM(d."batRuns"), 0)::int AS "runs",
+        COUNT(*) FILTER (WHERE d."isBatterOut")::int AS "outs",
+        COUNT(*) FILTER (WHERE d."batRuns" = 4)::int AS "fours",
+        COUNT(*) FILTER (WHERE d."batRuns" = 6)::int AS "sixes",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 0)::int AS "dots",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'POWERPLAY')::int AS "powerplay",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'DEATH')::int AS "death"
+      FROM deliveries d
+      WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
+      GROUP BY d."batterId", d."matchId"
+    ),
+    career AS (
+      SELECT
+        "playerId",
+        COUNT(*)::int AS "matches",
+        SUM("balls")::int AS "balls",
+        SUM("runs")::int AS "runs",
+        SUM("outs")::int AS "outs",
+        SUM("fours")::int AS "fours",
+        SUM("sixes")::int AS "sixes",
+        SUM("dots")::int AS "dots",
+        SUM("powerplay")::int AS "powerplay",
+        SUM("death")::int AS "death"
+      FROM per_match
+      GROUP BY "playerId"
+      HAVING SUM("balls") >= ${minBalls}::int
+    )
     SELECT
       p.id::int AS "id",
       p.name AS "name",
-      COUNT(DISTINCT d."matchId")::int AS "matches",
-      COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
-      COALESCE(SUM(d."batRuns"), 0)::int AS "runs",
-      COUNT(*) FILTER (WHERE d."isBatterOut")::int AS "outs",
-      COUNT(*) FILTER (WHERE d."batRuns" = 4)::int AS "fours",
-      COUNT(*) FILTER (WHERE d."batRuns" = 6)::int AS "sixes",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 0)::int AS "dots",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'POWERPLAY')::int AS "powerplay",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'DEATH')::int AS "death"
-    FROM deliveries d
-    JOIN players p ON p.id = d."batterId"
-    WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
-    GROUP BY p.id, p.name
-    HAVING COUNT(*) FILTER (WHERE d."isLegal") >= ${minBalls}::int
+      c."matches",
+      c."balls",
+      c."runs",
+      c."outs",
+      c."fours",
+      c."sixes",
+      c."dots",
+      c."powerplay",
+      c."death"
+    FROM career c
+    JOIN players p ON p.id = c."playerId"
   `
-
   const target = rows.find((row) => row.id === playerId)
 
   // Not in the cohort: either no such player, or too few balls.
@@ -280,34 +308,63 @@ export async function getSimilarBowlers(
   const minBalls = options.minBalls ?? 500
   const limit = options.limit ?? 5
 
-  const rows = await prisma.$queryRaw<BowlingCohortRow[]>`
+    const rows = await prisma.$queryRaw<BowlingCohortRow[]>`
+    WITH per_match AS (
+      SELECT
+        d."bowlerId" AS "playerId",
+        d."matchId",
+        COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
+        COALESCE(SUM(d."totalRuns"), 0)::int AS "runs",
+        COUNT(*) FILTER (
+          WHERE d."isWicket"
+            AND d."wicketKind" IS NOT NULL
+            AND d."wicketKind" NOT IN (
+              'run out',
+              'retired out',
+              'retired hurt',
+              'obstructing the field',
+              'timed out'
+            )
+        )::int AS "wickets",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."totalRuns" = 0)::int AS "dots",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 4)::int AS "fours",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 6)::int AS "sixes",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'POWERPLAY')::int AS "powerplay",
+        COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'DEATH')::int AS "death"
+      FROM deliveries d
+      WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
+      GROUP BY d."bowlerId", d."matchId"
+    ),
+    career AS (
+      SELECT
+        "playerId",
+        COUNT(*)::int AS "matches",
+        SUM("balls")::int AS "balls",
+        SUM("runs")::int AS "runs",
+        SUM("wickets")::int AS "wickets",
+        SUM("dots")::int AS "dots",
+        SUM("fours")::int AS "fours",
+        SUM("sixes")::int AS "sixes",
+        SUM("powerplay")::int AS "powerplay",
+        SUM("death")::int AS "death"
+      FROM per_match
+      GROUP BY "playerId"
+      HAVING SUM("balls") >= ${minBalls}::int
+    )
     SELECT
       p.id::int AS "id",
       p.name AS "name",
-      COUNT(DISTINCT d."matchId")::int AS "matches",
-      COUNT(*) FILTER (WHERE d."isLegal")::int AS "balls",
-      COALESCE(SUM(d."totalRuns"), 0)::int AS "runs",
-      COUNT(*) FILTER (
-        WHERE d."isWicket"
-          AND d."wicketKind" IS NOT NULL
-          AND d."wicketKind" NOT IN (
-            'run out',
-            'retired out',
-            'retired hurt',
-            'obstructing the field',
-            'timed out'
-          )
-      )::int AS "wickets",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."totalRuns" = 0)::int AS "dots",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 4)::int AS "fours",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 6)::int AS "sixes",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'POWERPLAY')::int AS "powerplay",
-      COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'DEATH')::int AS "death"
-    FROM deliveries d
-    JOIN players p ON p.id = d."bowlerId"
-    WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
-    GROUP BY p.id, p.name
-    HAVING COUNT(*) FILTER (WHERE d."isLegal") >= ${minBalls}::int
+      c."matches",
+      c."balls",
+      c."runs",
+      c."wickets",
+      c."dots",
+      c."fours",
+      c."sixes",
+      c."powerplay",
+      c."death"
+    FROM career c
+    JOIN players p ON p.id = c."playerId"
   `
 
   const target = rows.find((row) => row.id === playerId)

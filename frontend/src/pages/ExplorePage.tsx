@@ -18,8 +18,21 @@ const ENTRIES: Entry[] = [
     to: '/explore/chase-pressure',
     title: 'Chase pressure',
     body: 'How often a chase is won from each position — by required rate, wickets in hand, and the steepest escapes.',
-    meta: '21,364 situations',
+        meta: '21,364 situations',
   },
+  {
+    to: '/explore/records',
+    title: 'Records',
+    body: 'Highest totals, biggest individual innings, best bowling figures and the largest wins.',
+    meta: 'Six all-time lists',
+  },
+    {
+    to: '/explore/seasons',
+    title: 'Seasons',
+    body: 'Every final since 2008 — the champion, the runner-up, the venue and the winning margin.',
+    meta: '19 finals, 8 champions',
+  },
+
 ]
 
 export default function ExplorePage() {
@@ -63,9 +76,7 @@ export default function ExplorePage() {
         ))}
       </ul>
 
-            <p className="text-xs text-mute">
-        Records and the points table will appear here as they are built.
-      </p>
+  
     </div>
   )
 }
