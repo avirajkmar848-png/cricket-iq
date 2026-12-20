@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.js'
 import { prisma } from '../lib/prisma.js'
 import { getMilestones, type MilestonesData } from './milestones.js'
+import { memo } from '../lib/memo.js'
 
 type TeamTotalRow = {
   matchId: number
@@ -110,8 +111,11 @@ const INNINGS_SQL = Prisma.sql`
   )
 `
 
-export async function getRecords(limit=5): Promise<RecordsData> {
-  const [
+export function getRecords(limit = 5): Promise<RecordsData> {
+  return memo(`records:${limit}`, () => queryRecords(limit))
+}
+
+async function queryRecords(limit: number): Promise<RecordsData> {  const [
     highestTotals,
     lowestTotals,
     highestScoreRows,

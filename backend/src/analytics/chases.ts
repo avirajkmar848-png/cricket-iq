@@ -1,5 +1,6 @@
 import { Prisma } from '../generated/prisma/client.js'
 import { prisma } from '../lib/prisma.js'
+import { memo } from '../lib/memo.js'
 
 export type ChaseFilter = { season?: number }
 
@@ -187,9 +188,11 @@ type SteepestRow = {
   ballsLeft: number
 }
 
-export async function getChaseSummary(
-  filter: ChaseFilter,
-): Promise<ChaseSummary> {
+export function getChaseSummary(filter: ChaseFilter): Promise<ChaseSummary> {
+  return memo(`chases:${filter.season ?? 'all'}`, () => queryChaseSummary(filter))
+}
+
+async function queryChaseSummary(filter: ChaseFilter): Promise<ChaseSummary> {
   const [totals, rateRows, wicketRows, steepestRows] = await Promise.all([
     prisma.$queryRaw<{ situations: number; won: number; chases: number }[]>(
       Prisma.sql`

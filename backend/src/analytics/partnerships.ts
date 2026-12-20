@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.js'
 import { prisma } from '../lib/prisma.js'
 import { round } from './metrics.js'
+import { memo } from '../lib/memo.js'
 
 export type PartnershipFilter = { season?: number }
 
@@ -123,7 +124,16 @@ function toPartnership(row: PartnershipSqlRow): Partnership {
   }
 }
 
-export async function listPartnerships(
+export function listPartnerships(
+  filter: PartnershipFilter,
+  options: PartnershipOptions,
+) {
+  const { minRuns, page, pageSize } = options
+  const key = `partnerships:${filter.season ?? 'all'}:${minRuns}:${page}:${pageSize}`
+  return memo(key, () => queryPartnerships(filter, options))
+}
+
+async function queryPartnerships(
   filter: PartnershipFilter,
   options: PartnershipOptions,
 ) {
