@@ -76,7 +76,7 @@ export default function BrowsePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Players</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-chalk">Players</h1>
           <p className="mt-1 text-sm text-slate-400">
             {response ? `${fmtInt(total)} players, A → Z` : 'Loading…'}
           </p>
@@ -107,7 +107,7 @@ export default function BrowsePage() {
       {!error && loading && <p className="text-sm text-slate-400">Loading players…</p>}
 
       {!error && !loading && rows.length === 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        <div className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
           {total === 0 ? (
             <>
               No player name contains “{q}”.{' '}
@@ -135,7 +135,7 @@ export default function BrowsePage() {
 
       {!error && !loading && rows.length > 0 && (
         <>
-          <ul className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40">
+          <ul className="divide-y divide-slate-800 overflow-hidden rounded-lg border border-slate-800 bg-slate-900/40">
             {rows.map((player) => (
               <li key={player.id}>
                 <Link

@@ -101,8 +101,7 @@ const BOWLING_COLUMNS: SplitColumn<BowlingSplitRow>[] = [
   { key: 'balls', label: 'Balls', render: (row) => fmtInt(row.balls) },
   { key: 'wickets', label: 'Wkts', render: (row) => fmtInt(row.wickets) },
   { key: 'economy', label: 'Econ', render: (row) => fmt(row.economy) },
-  { key: 'average', label: 'Avg', render: (row) => fmt(row.average) },
-  { key: 'strikeRate', label: 'SR', render: (row) => (row.wickets > 0 ? fmt(row.strikeRate) : '—') },
+  { key: 'average', label: 'Avg', render: (row) => (row.wickets > 0 ? fmt(row.average) : '—') },  { key: 'strikeRate', label: 'SR', render: (row) => (row.wickets > 0 ? fmt(row.strikeRate) : '—') },
   { key: 'dotPct', label: 'Dot%', render: (row) => fmt(row.dotPct) },
 ]
 const TOP_ROWS = 15
@@ -322,7 +321,7 @@ export default function PlayerPage() {
           <Link to="/leaderboards" className="text-sm text-slate-400 hover:text-slate-200">
             ← Leaderboards
           </Link>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{player.name}</h1>
+          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-chalk">{player.name}</h1>
           <p className="mt-1 text-sm text-slate-400">
             {season ? `${season} season` : 'Career, 2008 – 2026'}
             {meta.length > 0 ? ` · ${meta.join(' · ')}` : ''}
@@ -374,8 +373,7 @@ export default function PlayerPage() {
             <StatCard label="Matches" value={fmtInt(bowling.matches)} />
             <StatCard label="Wickets" value={fmtInt(bowling.wickets)} />
             <StatCard label="Economy" value={fmt(bowling.economy)} />
-            <StatCard label="Average" value={fmt(bowling.average)} />
-            <StatCard
+            <StatCard label="Average" value={bowling.wickets > 0 ? fmt(bowling.average) : '—'} />            <StatCard
               label="Strike rate"
               value={bowling.wickets > 0 ? fmt(bowling.strikeRate) : '—'}
             />
@@ -386,7 +384,7 @@ export default function PlayerPage() {
       )}
 
       {!hasData && (
-        <p className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        <p className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
           {`${player.name} has no IPL data${season ? ` in ${season}.` : ' in this dataset.'}`}
           {season ? ' Try another season, or switch back to Career.' : ''}
         </p>

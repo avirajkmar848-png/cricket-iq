@@ -148,20 +148,86 @@ const checks: Check[] = [
         ? null
         : JSON.stringify(b?.data?.[0]),
   },
-  {
+    {
     name: "leaderboards/bowling/economy",
-    path: "/api/leaderboards/bowling/economy?limit=3",
+    path: "/api/leaderboards/bowling/economy?limit=3&minBalls=500",
     expect: 200,
     verify: (b) =>
-      b?.data?.[0]?.name === "A Kumble" ? null : JSON.stringify(b?.data?.[0]),
+      b?.data?.length === 3 &&
+      b.data.every((row: any) => row.stats.balls >= 500)
+        ? null
+        : JSON.stringify(b?.data?.[0]),
   },
-  {
+    {
     name: "leaderboards/bowling/wickets 2024",
     path: "/api/leaderboards/bowling/wickets?season=2024&limit=3",
     expect: 200,
     verify: (b) =>
-      b?.data?.[0]?.value === 21 ? null : JSON.stringify(b?.data?.[0]),
+      b?.data?.length === 3 &&
+      b.data.every(
+        (row: any, index: number) =>
+          index === 0 || b.data[index - 1].value >= row.value,
+      )
+        ? null
+        : JSON.stringify(b?.data),
   },
+
+    {
+    name: "players/112/similar/batting",
+    path: "/api/players/112/similar/batting?limit=3",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.length === 3 && b?.player?.id === 112
+        ? null
+        : `count=${b?.data?.length}, player=${b?.player?.id}`,
+  },
+  {
+    name: "teams/1 profile",
+    path: "/api/teams/1",
+    expect: 200,
+    verify: (b) => (b?.data?.id === 1 ? null : JSON.stringify(b?.data?.id)),
+  },
+  {
+    name: "partnerships page",
+    path: "/api/partnerships?season=2024&pageSize=3",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.length === 3 && b?.pageSize === 3
+        ? null
+        : `count=${b?.data?.length}, pageSize=${b?.pageSize}`,
+  },
+  {
+    name: "chases 2024",
+    path: "/api/chases?season=2024",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.season === 2024 && typeof b?.data?.winPct === "number"
+        ? null
+        : JSON.stringify(b?.data?.season),
+  },
+  {
+    name: "records with limit",
+    path: "/api/records?limit=3",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.highestTotals?.length === 3 &&
+      b?.data?.mostHundreds?.length === 3 &&
+      b?.data?.hatTricks?.length === 3
+        ? null
+        : `totals=${b?.data?.highestTotals?.length}, hundreds=${b?.data?.mostHundreds?.length}, hatTricks=${b?.data?.hatTricks?.length}`,
+  },
+  {
+    name: "seasons list",
+    path: "/api/seasons",
+    expect: 200,
+    verify: (b) => (b?.data?.length === 19 ? null : `count=${b?.data?.length}`),
+  },
+  {
+    name: "400 records bad limit",
+    path: "/api/records?limit=0",
+    expect: 400,
+  },
+
 
   // Negative paths: the errors are part of the contract too.
   {

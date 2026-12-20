@@ -101,7 +101,7 @@ export default function PartnershipsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Partnerships</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-chalk">Partnerships</h1>
           <p className="mt-1 text-sm text-slate-400">
             {season ? `${season} season` : 'All seasons, 2008 – 2026'} ·{' '}
             {minRuns}+ runs
@@ -144,7 +144,7 @@ export default function PartnershipsPage() {
       {error && <p className="text-sm text-rose-400">{error}</p>}
 
       {!loading && !error && rows.length === 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        <div className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
           {total === 0 ? (
             <>
               No partnership reached {minRuns} runs
@@ -167,7 +167,7 @@ export default function PartnershipsPage() {
 
       {!loading && !error && rows.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <div className="overflow-x-auto rounded-lg border border-slate-800">
             <table className="w-full text-sm">
               <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-500">
                 <tr>

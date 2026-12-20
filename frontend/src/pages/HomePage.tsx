@@ -23,7 +23,7 @@ const SECTIONS = [
   {
     to: '/explore',
     title: 'Match & Ball-by-Ball Insights',
-    body: 'Dive deeper into the game with comprehensive statistical breakdowns covering batting and bowling performances, partnerships, chase pressure, historical records, points tables and team comparisons. Discover the numbers, trends and performances that shape every IPL season.',
+    body: 'Dive deeper into the game with comprehensive statistical breakdowns covering batting and bowling performances, partnerships, chase pressure, historical records, season summaries and team comparisons. Discover the numbers, trends and performances that shape every IPL season.',
   },
 ]
 

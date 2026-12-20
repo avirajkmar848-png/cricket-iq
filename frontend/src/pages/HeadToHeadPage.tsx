@@ -15,7 +15,7 @@ export default function HeadToHeadPage() {
         >
           ← Pick another matchup
         </Link>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Head-to-head</h1>
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-chalk">Head-to-head</h1>
         <p className="mt-1 text-sm text-slate-400">Batter vs bowler · all seasons</p>
       </div>
 

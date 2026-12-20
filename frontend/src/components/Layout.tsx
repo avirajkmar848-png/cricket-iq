@@ -31,7 +31,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-ink-950">
             <header className="sticky top-0 z-30 border-b border-line bg-ink-950/85 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2">
+               <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-5 py-2">
           <NavLink
             to="/"
             className="flex shrink-0 items-center gap-2.5 py-1.5 text-accent"
@@ -42,7 +42,7 @@ export default function Layout() {
             </span>
           </NavLink>
 
-          <nav className="flex flex-wrap items-center gap-0.5">
+                    <nav className="order-last flex w-full items-center gap-0.5 overflow-x-auto pb-1 lg:order-none lg:w-auto lg:overflow-visible lg:pb-0">
             {LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -61,8 +61,8 @@ export default function Layout() {
             ))}
           </nav>
 
-          <div className="ml-auto shrink-0">
-            <PlayerSearch />
+                    <div className="ml-auto min-w-0 flex-1 sm:flex-none">
+            <PlayerSearch className="w-full sm:w-64" />
           </div>
         </div>
       </header>

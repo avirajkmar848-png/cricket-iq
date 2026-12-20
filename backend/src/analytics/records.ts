@@ -1,5 +1,6 @@
 import { Prisma } from '../generated/prisma/client.js'
 import { prisma } from '../lib/prisma.js'
+import { getMilestones, type MilestonesData } from './milestones.js'
 
 type TeamTotalRow = {
   matchId: number
@@ -86,9 +87,9 @@ export type RecordsData = {
   lowestTotals: TeamTotalRecord[]
   highestScores: HighestScoreRecord[]
   bestBowling: BestBowlingRecord[]
-  biggestWinsByRuns: WinByRunsRecord[]
+   biggestWinsByRuns: WinByRunsRecord[]
   biggestWinsByWickets: WinByWicketsRecord[]
-}
+} & MilestonesData
 
 /**
  * One definition of a team innings: runs, wickets lost and legal balls.
@@ -109,7 +110,7 @@ const INNINGS_SQL = Prisma.sql`
   )
 `
 
-export async function getRecords(): Promise<RecordsData> {
+export async function getRecords(limit=5): Promise<RecordsData> {
   const [
     highestTotals,
     lowestTotals,
@@ -117,6 +118,7 @@ export async function getRecords(): Promise<RecordsData> {
     bestBowlingRows,
     biggestWinsByRuns,
     biggestWinsByWickets,
+    milestones,
   ] = await Promise.all([
     prisma.$queryRaw<TeamTotalRow[]>(Prisma.sql`
       ${INNINGS_SQL}
@@ -138,7 +140,7 @@ export async function getRecords(): Promise<RecordsData> {
            END
       JOIN venues v ON v.id = m."venueId"
       ORDER BY i.runs DESC, i.balls ASC
-      LIMIT 5
+      LIMIT ${limit}
     `),
 
     prisma.$queryRaw<TeamTotalRow[]>(Prisma.sql`
@@ -162,7 +164,7 @@ export async function getRecords(): Promise<RecordsData> {
       JOIN venues v ON v.id = m."venueId"
       WHERE i.wickets >= 10
       ORDER BY i.runs ASC, i.balls ASC
-      LIMIT 5
+      LIMIT ${limit}
     `),
 
     prisma.$queryRaw<HighestScoreRow[]>(Prisma.sql`
@@ -199,7 +201,7 @@ export async function getRecords(): Promise<RecordsData> {
              ELSE m."team1Id"
            END
       ORDER BY b.runs DESC, b.balls ASC
-      LIMIT 5
+      LIMIT ${limit}
     `),
 
     prisma.$queryRaw<BestBowlingRow[]>(Prisma.sql`
@@ -247,7 +249,7 @@ export async function getRecords(): Promise<RecordsData> {
            END
       WHERE b.wickets > 0
       ORDER BY b.wickets DESC, b.runs ASC, b.balls ASC
-      LIMIT 5
+      LIMIT ${limit}
     `),
 
     prisma.$queryRaw<WinByRunsRow[]>(Prisma.sql`
@@ -269,7 +271,7 @@ export async function getRecords(): Promise<RecordsData> {
       WHERE i1.inning = 1
         AND m."winnerId" = i1."teamId"
       ORDER BY margin DESC, i2.balls ASC
-      LIMIT 5
+      LIMIT ${limit}
     `),
 
     prisma.$queryRaw<WinByWicketsRow[]>(Prisma.sql`
@@ -289,9 +291,11 @@ export async function getRecords(): Promise<RecordsData> {
       JOIN teams l ON l.id = i1."teamId"
       WHERE i1.inning = 1
         AND m."winnerId" = i2."teamId"
-      ORDER BY wickets DESC, i2.balls ASC
-      LIMIT 5
+            ORDER BY wickets DESC, i2.balls ASC
+      LIMIT ${limit}
     `),
+
+    getMilestones(limit),
   ])
 
   return {
@@ -308,5 +312,6 @@ export async function getRecords(): Promise<RecordsData> {
     })),
     biggestWinsByRuns,
     biggestWinsByWickets,
+    ...milestones,
   }
 }

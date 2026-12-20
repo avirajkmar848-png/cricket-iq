@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getRecords } from '../api/records'
 import TeamCrest from '../components/TeamCrest'
 import { fmtInt } from '../lib/format'
@@ -9,7 +9,7 @@ import type { RecordsData } from '../api/types'
 type Row = {
   key: string
   primary: string
-  secondary: string
+  secondary?: string
   value: string
   crest?: string
   to?: string
@@ -21,7 +21,11 @@ type Card = {
   rows: Row[]
 }
 
+const LIMIT_OPTIONS = [5, 10, 25, 50]
+const DEFAULT_LIMIT = 5
+
 function overs(balls: number) {
+  
   return `${Math.floor(balls / 6)}.${balls % 6}`
 }
 
@@ -49,9 +53,11 @@ function RecordCard({ title, note, rows }: Card) {
                 <span className="block truncate text-[13px] text-chalk group-hover:text-accent">
                   {row.primary}
                 </span>
-                <span className="mt-0.5 block truncate text-[11px] text-mute">
-                  {row.secondary}
-                </span>
+                                {row.secondary && (
+                  <span className="mt-0.5 block truncate text-[11px] text-mute">
+                    {row.secondary}
+                  </span>
+                )}
               </span>
 
               <span className="shrink-0 font-display text-[14px] font-semibold text-chalk tabular-nums">
@@ -83,6 +89,10 @@ function RecordCard({ title, note, rows }: Card) {
 }
 
 export default function RecordsPage() {
+  const [params, setParams] = useSearchParams()
+  const rawLimit = Number(params.get('limit'))
+  const limit = LIMIT_OPTIONS.includes(rawLimit) ? rawLimit : DEFAULT_LIMIT
+
   const [data, setData] = useState<RecordsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -92,7 +102,7 @@ export default function RecordsPage() {
     setLoading(true)
     setError(null)
 
-    getRecords()
+    getRecords(limit)
       .then((response) => {
         if (active) setData(response.data)
       })
@@ -110,7 +120,7 @@ export default function RecordsPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [limit])
 
   if (loading) return <p className="text-sm text-mute">Loading records...</p>
   if (error) return <p className="text-sm text-rose-400">{error}</p>
@@ -151,6 +161,30 @@ export default function RecordsPage() {
         to: `/players/${row.player.id}`,
       })),
     },
+
+        {
+      title: 'Most centuries',
+      note: 'Career hundreds (100+ in an innings)',
+      rows: data.mostHundreds.map((row) => ({
+        key: `hundreds-${row.player.id}`,
+        primary: row.player.name,
+        secondary: `${fmtInt(row.fifties)} fifties`,
+        value: fmtInt(row.hundreds),
+        to: `/players/${row.player.id}`,
+      })),
+    },
+    {
+      title: 'Most fifties',
+      note: 'Career fifties (50-99 in an innings)',
+      rows: data.mostFifties.map((row) => ({
+        key: `fifties-${row.player.id}`,
+        primary: row.player.name,
+        secondary: `${fmtInt(row.hundreds)} hundreds`,
+        value: fmtInt(row.fifties),
+        to: `/players/${row.player.id}`,
+      })),
+    },
+
     {
       title: 'Best bowling figures',
       note: 'Wickets and runs conceded in an innings',
@@ -163,6 +197,40 @@ export default function RecordsPage() {
         to: `/players/${row.player.id}`,
       })),
     },
+
+        {
+      title: 'Most five-wicket hauls',
+      note: 'Innings with 5 or more wickets',
+      rows: data.mostFiveWicketHauls.map((row) => ({
+        key: `five-${row.player.id}`,
+        primary: row.player.name,
+        secondary: `${fmtInt(row.fourWicketHauls)} four-fers`,
+        value: fmtInt(row.fiveWicketHauls),
+        to: `/players/${row.player.id}`,
+      })),
+    },
+    {
+      title: 'Most four-wicket hauls',
+      note: 'Innings with exactly 4 wickets',
+      rows: data.mostFourWicketHauls.map((row) => ({
+        key: `four-${row.player.id}`,
+        primary: row.player.name,
+        secondary: `${fmtInt(row.fiveWicketHauls)} five-fers`,
+        value: fmtInt(row.fourWicketHauls),
+        to: `/players/${row.player.id}`,
+      })),
+    },
+    {
+      title: 'Hat-tricks',
+      note: 'Three wickets in three consecutive balls',
+      rows: data.hatTricks.map((row) => ({
+        key: `hat-trick-${row.player.id}`,
+        primary: row.player.name,
+        value: fmtInt(row.count),
+        to: `/players/${row.player.id}`,
+      })),
+    },
+
     {
       title: 'Biggest wins by runs',
       note: 'Winning margin when batting first',
@@ -189,14 +257,37 @@ export default function RecordsPage() {
 
   return (
     <div className="space-y-8">
-      <header>
+            <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
         <h1 className="font-display text-4xl font-semibold tracking-tight text-chalk">
           Records
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-dim">
-          The all-time numbers behind the league: biggest totals, best innings
+          The all-time numbers behind the league: biggest totals, best innings,career milestones,
           and the most one-sided wins.
-        </p>
+                </p>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm text-dim">
+          Show
+          <select
+            value={limit}
+            onChange={(event) => {
+              const next = new URLSearchParams(params)
+              const value = Number(event.target.value)
+              if (value === DEFAULT_LIMIT) next.delete('limit')
+              else next.set('limit', String(value))
+              setParams(next, { replace: true })
+            }}
+            className="rounded-md border border-line bg-ink-900 px-2.5 py-1.5 text-[12px] text-chalk"
+          >
+            {LIMIT_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                Top {value}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
 
       <div className="grid items-start gap-4 md:grid-cols-2">
@@ -206,7 +297,7 @@ export default function RecordsPage() {
       </div>
 
       <p className="text-xs text-mute">
-        Top five in each list. Super overs are excluded. All figures cover the
+        Top {limit} in each list. Super overs are excluded. All figures cover the
         IPL 2008-2026 archive.
       </p>
     </div>

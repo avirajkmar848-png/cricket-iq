@@ -397,6 +397,23 @@ export type RecordWinByWickets = {
   balls: number
 }
 
+export type RecordBattingMilestone = {
+  player: { id: number; name: string }
+  hundreds: number
+  fifties: number
+}
+
+export type RecordBowlingMilestone = {
+  player: { id: number; name: string }
+  fiveWicketHauls: number
+  fourWicketHauls: number
+}
+
+export type RecordHatTricks = {
+  player: { id: number; name: string }
+  count: number
+}
+
 export type RecordsData = {
   highestTotals: RecordTeamTotal[]
   lowestTotals: RecordTeamTotal[]
@@ -404,6 +421,11 @@ export type RecordsData = {
   bestBowling: RecordBestBowling[]
   biggestWinsByRuns: RecordWinByRuns[]
   biggestWinsByWickets: RecordWinByWickets[]
+  mostHundreds: RecordBattingMilestone[]
+  mostFifties: RecordBattingMilestone[]
+  mostFiveWicketHauls: RecordBowlingMilestone[]
+  mostFourWicketHauls: RecordBowlingMilestone[]
+  hatTricks: RecordHatTricks[]
 }
 
 export type RecordsResponse = {

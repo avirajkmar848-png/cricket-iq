@@ -126,13 +126,13 @@ export default function MatchupsSection({ playerId, canBat, canBowl, season=null
       {error && <p className="mt-4 text-sm text-rose-400">{error}</p>}
 
       {!loading && !error && rows.length === 0 && (
-        <p className="mt-4 rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        <p className="mt-4 rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
           Nobody has faced this player for {minBalls}+ balls. Try a lower minimum.
         </p>
       )}
 
       {!loading && !error && tab === 'bowlers' && bowlers.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-800">
           <table className="w-full text-sm">
             <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-500">
               <tr>
@@ -180,7 +180,7 @@ export default function MatchupsSection({ playerId, canBat, canBowl, season=null
       )}
 
       {!loading && !error && tab === 'batters' && batters.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-800">
           <table className="w-full text-sm">
             <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-500">
               <tr>

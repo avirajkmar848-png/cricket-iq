@@ -3,7 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { searchPlayers } from '../api/players'
 import type { PlayerSummary } from '../api/types'
 
-export default function PlayerSearch() {
+type Props = {
+  className?: string
+}
+
+export default function PlayerSearch({ className = 'w-64' }: Props) {
   const [term, setTerm] = useState('')
   const [results, setResults] = useState<PlayerSummary[]>([])
   const [open, setOpen] = useState(false)
@@ -47,8 +51,7 @@ export default function PlayerSearch() {
   }
 
   return (
-    <div className="relative w-64">
-      <input
+        <div className={`relative ${className}`}>      <input
         value={term}
         onChange={(event) => setTerm(event.target.value)}
         onFocus={() => setOpen(results.length > 0)}

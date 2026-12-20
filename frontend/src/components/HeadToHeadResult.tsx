@@ -79,7 +79,7 @@ export default function HeadToHeadResult({ batterId, bowlerId }: Props) {
       </div>
 
       {neverFaced ? (
-        <p className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        <p className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
           These two have never faced each other in this dataset.
         </p>
       ) : (

@@ -27,7 +27,7 @@ export default function LeaderboardTable<Stats>({
   }
 
   return (
-    <div className="mt-6 overflow-x-auto rounded-xl border border-slate-800">
+    <div className="mt-6 overflow-x-auto rounded-lg border border-slate-800">
       <table className="w-full text-sm">
         <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-500">
           <tr>

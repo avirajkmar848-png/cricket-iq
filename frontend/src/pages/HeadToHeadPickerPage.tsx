@@ -34,13 +34,13 @@ export default function HeadToHeadPickerPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Head-to-head</h1>
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-chalk">Head-to-head</h1>
         <p className="mt-1 text-sm text-slate-400">
           Pick any batter and any bowler. Every ball between them, all seasons.
         </p>
       </div>
 
-      <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:grid-cols-2">
+      <div className="grid gap-4 rounded-lg border border-slate-800 bg-slate-900/40 p-4 sm:grid-cols-2">
         <PlayerPicker
           label="Batter"
           selectedId={batterId}
@@ -62,7 +62,7 @@ export default function HeadToHeadPickerPage() {
       )}
 
       {!samePlayer && (!batterId || !bowlerId) && (
-        <p className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        <p className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
           Pick a batter and a bowler above to see every ball between them.
         </p>
       )}

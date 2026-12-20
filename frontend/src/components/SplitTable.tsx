@@ -16,7 +16,7 @@ export default function SplitTable<Row extends { label: string }>({
   if (rows.length === 0) return null
 
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+    <div className="mt-4 overflow-x-auto rounded-lg border border-slate-800">
       <table className="w-full text-sm">
         <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-500">
           <tr>

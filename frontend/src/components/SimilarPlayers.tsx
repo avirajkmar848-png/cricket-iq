@@ -39,7 +39,7 @@ function SimilarBlock<Stats>({ title, cohort, rows, empty, line }: BlockProps<St
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-400">
+        <p className="mt-2 rounded-lg border border-slate-800 bg-slate-900 p-4 text-sm text-slate-400">
           {empty}
         </p>
       ) : (
@@ -47,7 +47,7 @@ function SimilarBlock<Stats>({ title, cohort, rows, empty, line }: BlockProps<St
           {rows.map((row) => (
             <li
               key={row.id}
-              className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3"
+              className="flex items-start justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3"
             >
               <div className="min-w-0">
                 <Link

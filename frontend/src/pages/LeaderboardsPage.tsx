@@ -184,7 +184,7 @@ export default function LeaderboardsPage() {
   }
 
   // In a Super over the server defaults fall to 1 ball; everywhere else they
-  // are the per-metric volumes in DEFAULT_MIN_BALLS.
+    // are empty by default; the user sets any minimum they want.
     const isBatting = discipline === 'batting'
   const qualificationParts: string[] = []
 
@@ -228,7 +228,7 @@ export default function LeaderboardsPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Leaderboards</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-chalk">Leaderboards</h1>
           <p className="mt-1 text-sm text-slate-400">
             {season ? `${season} season` : 'All seasons, 2008 – 2026'}
             {phase ? ` · ${activePhaseLabel}` : ''}
