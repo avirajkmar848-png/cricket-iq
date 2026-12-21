@@ -64,7 +64,9 @@ app.use(
   ) => {
     console.error(error);
 
-    if (res.headersSent) return;
+    if (res.headersSent) {
+  return _next(error);
+}
 
     res.status(500).json({ success: false, message: "Internal server error" });
   },
