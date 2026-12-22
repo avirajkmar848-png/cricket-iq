@@ -52,8 +52,8 @@ export async function getPlayerProfile(
   if (!player) return null
 
   const [batting, bowling] = await Promise.all([
-    missingToNull(getBattingStats(player.name, filter), 'No batting data'),
-    missingToNull(getBowlingStats(player.name, filter), 'No bowling data'),
+    missingToNull(getBattingStats(player.id, filter), 'No batting data'),
+    missingToNull(getBowlingStats(player.id, filter), 'No bowling data'),
   ])
 
   return { player, batting, bowling }

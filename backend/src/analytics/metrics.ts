@@ -71,7 +71,7 @@ export function toBowlingStats(row: BowlingRow): BowlingStats {
 }
 
 export async function getBattingStats(
-  playerName: string,
+  playerId: number,
   filter: StatsFilter = {},
 ): Promise<BattingStats> {
   const season = filter.season ?? null
@@ -94,7 +94,7 @@ export async function getBattingStats(
     JOIN venues v ON v.id = d."venueId"
     JOIN teams opp ON opp.id = d."bowlingTeamId"
     JOIN players bp ON bp.id = d."bowlerId"
-    WHERE p.name = ${playerName}
+    WHERE d."batterId" = ${playerId}
       AND (${season}::int IS NULL OR d."season" = ${season}::int)
       AND (${phase}::text IS NULL OR d."phase"::text = ${phase}::text)
       AND (${venue}::text IS NULL OR v.name = ${venue}::text)
@@ -104,14 +104,14 @@ export async function getBattingStats(
 
   const row = rows[0]
   if (!row || row.matches === 0) {
-    throw new Error(`No batting data found for "${playerName}"`)
+    throw new Error(`No batting data found for "${playerId}"`)
   }
 
   return toBattingStats(row)
 }
 
 export async function getBowlingStats(
-  playerName: string,
+  playerId: number,
   filter: StatsFilter = {},
 ): Promise<BowlingStats> {
   const season = filter.season ?? null
@@ -141,7 +141,7 @@ export async function getBowlingStats(
     JOIN players p ON p.id = d."bowlerId"
     JOIN venues v ON v.id = d."venueId"
     JOIN teams opp ON opp.id = d."battingTeamId"
-    WHERE p.name = ${playerName}
+    WHERE d."bowlerId" = ${playerId}
       AND (${season}::int IS NULL OR d."season" = ${season}::int)
       AND (${phase}::text IS NULL OR d."phase"::text = ${phase}::text)
       AND (${venue}::text IS NULL OR v.name = ${venue}::text)
@@ -151,7 +151,7 @@ export async function getBowlingStats(
 
   const row = rows[0]
   if (!row || row.matches === 0) {
-    throw new Error(`No bowling data found for "${playerName}"`)
+    throw new Error(`No bowling data found for "${playerId}"`)
   }
 
   return toBowlingStats(row)

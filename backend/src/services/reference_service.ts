@@ -33,14 +33,14 @@ export async function listPlayers(options: {
   pageSize: number
   q?: string
 }) {
-  const where = options.q
+  const check = options.q
     ? { name: { contains: options.q, mode: 'insensitive' as const } }
     : undefined
 
   const [total, data] = await Promise.all([
-    prisma.player.count({ where }),
+    prisma.player.count({ where:check }),
     prisma.player.findMany({
-      where,
+      where:check,
       select: PLAYER_FIELDS,
       orderBy: { name: 'asc' },
       skip: (options.page - 1) * options.pageSize,
