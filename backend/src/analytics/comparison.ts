@@ -59,36 +59,38 @@ function scoreLeaders<T>(a: T, b: T, metrics: MetricSpec<T>[]): Record<string, L
   return leaders
 }
 
+export type PlayerRef = { id: number; name: string }
+
 export async function compareBatting(
-  aName: string,
-  bName: string,
+  a: PlayerRef,
+  b: PlayerRef,
   filter: StatsFilter = {},
 ): Promise<Comparison<BattingStats>> {
-  const [a, b] = await Promise.all([
-    getBattingStats(aName, filter),
-    getBattingStats(bName, filter),
+  const [aStats, bStats] = await Promise.all([
+    getBattingStats(a.id, filter),
+    getBattingStats(b.id, filter),
   ])
 
   return {
-    a: { name: aName, stats: a },
-    b: { name: bName, stats: b },
-    leaders: scoreLeaders(a, b, BATTING_SCORED),
+    a: { name: a.name, stats: aStats },
+    b: { name: b.name, stats: bStats },
+    leaders: scoreLeaders(aStats, bStats, BATTING_SCORED),
   }
 }
 
 export async function compareBowling(
-  aName: string,
-  bName: string,
+  a: PlayerRef,
+  b: PlayerRef,
   filter: StatsFilter = {},
 ): Promise<Comparison<BowlingStats>> {
-  const [a, b] = await Promise.all([
-    getBowlingStats(aName, filter),
-    getBowlingStats(bName, filter),
+  const [aStats, bStats] = await Promise.all([
+    getBowlingStats(a.id, filter),
+    getBowlingStats(b.id, filter),
   ])
 
   return {
-    a: { name: aName, stats: a },
-    b: { name: bName, stats: b },
-    leaders: scoreLeaders(a, b, BOWLING_SCORED),
+    a: { name: a.name, stats: aStats },
+    b: { name: b.name, stats: bStats },
+    leaders: scoreLeaders(aStats, bStats, BOWLING_SCORED),
   }
 }

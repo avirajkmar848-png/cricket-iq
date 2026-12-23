@@ -21,8 +21,7 @@ export async function compareBattingByIds(
 
   if (!a || !b) return null
 
-  const result = await compareBatting(a.name, b.name, filter)
-
+  const result = await compareBatting(a, b, filter)
   return {
     a: { id: a.id, name: a.name, stats: result.a.stats },
     b: { id: b.id, name: b.name, stats: result.b.stats },
@@ -42,8 +41,7 @@ export async function compareBowlingByIds(
 
   if (!a || !b) return null
 
-  const result = await compareBowling(a.name, b.name, filter)
-
+  const result = await compareBowling(a, b, filter)
   return {
     a: { id: a.id, name: a.name, stats: result.a.stats },
     b: { id: b.id, name: b.name, stats: result.b.stats },
