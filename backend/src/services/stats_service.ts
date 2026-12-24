@@ -10,10 +10,17 @@ import { searchPlayers, type PlayerSummary } from '../analytics/players.js'
 
 export { searchPlayers }
 
+export type PlayerSpan = {
+  firstSeason: number
+  lastSeason: number
+  seasons: number
+}
+
 export type PlayerProfile = {
   player: PlayerSummary
   batting: BattingStats | null
   bowling: BowlingStats | null
+  span: PlayerSpan | null
 }
 
 export const PLAYER_FIELDS = {
@@ -51,10 +58,19 @@ export async function getPlayerProfile(
 
   if (!player) return null
 
-  const [batting, bowling] = await Promise.all([
+  const [batting, bowling, spanRows] = await Promise.all([
     missingToNull(getBattingStats(player.id, filter), 'No batting data'),
     missingToNull(getBowlingStats(player.id, filter), 'No bowling data'),
+    // Seasons in which this player appeared as batter or bowler.
+    // Every player in the dataset has at least one delivery.
+    prisma.$queryRaw<PlayerSpan[]>`
+      SELECT min("season")::int AS "firstSeason",
+             max("season")::int AS "lastSeason",
+             count(DISTINCT "season")::int AS "seasons"
+      FROM deliveries
+      WHERE "batterId" = ${player.id} OR "bowlerId" = ${player.id}
+    `,
   ])
 
-  return { player, batting, bowling }
+  return { player, batting, bowling, span: spanRows[0] ?? null }
 }

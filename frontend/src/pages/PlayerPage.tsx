@@ -27,6 +27,7 @@ type Profile = {
   player: PlayerSummary
   batting: BattingStats | null
   bowling: BowlingStats | null
+  span: { firstSeason: number; lastSeason: number; seasons: number } | null
 }
 
 type Discipline = 'batting' | 'bowling'
@@ -270,8 +271,14 @@ export default function PlayerPage() {
   if (error) return <p className="text-sm text-rose-400">{error}</p>
   if (!profile) return null
 
-  const { player, batting, bowling } = profile
+  const { player, batting, bowling,span} = profile
   const hasData = Boolean(batting || bowling)
+
+    const careerLabel = span
+    ? span.firstSeason === span.lastSeason
+      ? `Career, ${span.firstSeason}`
+      : `Career, ${span.firstSeason} – ${span.lastSeason} · ${span.seasons} seasons`
+    : 'Career'
 
   const meta = [
     player.role,
@@ -323,7 +330,7 @@ export default function PlayerPage() {
           </Link>
           <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-chalk">{player.name}</h1>
           <p className="mt-1 text-sm text-slate-400">
-            {season ? `${season} season` : 'Career, 2008 – 2026'}
+            {season ? `${season} season` : careerLabel}
             {meta.length > 0 ? ` · ${meta.join(' · ')}` : ''}
           </p>
         </div>

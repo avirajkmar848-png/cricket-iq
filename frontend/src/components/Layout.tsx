@@ -13,20 +13,16 @@ const LINKS = [
 
 function BallMark() {
   return (
-    <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
-      <circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 2.75v18.5" stroke="currentColor" strokeWidth="1" strokeDasharray="1.4 2.2" />
-      <path
-        d="M7.4 4.7a9.25 9.25 0 0 0 0 14.6M16.6 4.7a9.25 9.25 0 0 1 0 14.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.9"
-        opacity="0.5"
-      />
-    </svg>
-  )
+    <img
+      src="/favicon.svg"
+      alt=""
+      width={28}
+      height={28}
+      aria-hidden="true"
+      className="shrink-0"
+    />
+  );
 }
-
 export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-ink-950">

@@ -79,6 +79,7 @@ export type PlayerProfileResponse = {
     player: PlayerSummary
     batting: BattingStats | null
     bowling: BowlingStats | null
+    span: { firstSeason: number; lastSeason: number; seasons: number } | null
   }
 }
 

@@ -1,8 +1,4 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getOverview } from '../api/reference'
-import { fmtInt } from '../lib/format'
-import type { Overview } from '../api/types'
 
 const SECTIONS = [
   {
@@ -28,24 +24,6 @@ const SECTIONS = [
 ]
 
 export default function HomePage() {
-  const [overview, setOverview] = useState<Overview | null>(null)
-
-  useEffect(() => {
-    let active = true
-
-    getOverview()
-      .then((response) => {
-        if (active) setOverview(response.data)
-      })
-      .catch(() => {
-        // The archive line is decorative; the page is complete without it.
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
-
   return (
     <div className="space-y-16">
       <section className="pt-4">
@@ -74,12 +52,6 @@ export default function HomePage() {
             Every match tells a story, but the real insights lie in every delivery. Cricket IQ captures the details behind each ball, transforming raw match data into meaningful insights on player performance, team strategies, scoring patterns and the moments that shape a game.
           </p>
 
-          <p className="mt-5 text-[13px] text-mute">
-            {overview
-              ? `${fmtInt(overview.deliveries)} deliveries · ${fmtInt(overview.matches)} matches · ${fmtInt(overview.players)} players · `
-              : ''}
-            Source: Cricsheet (ODbL).
-          </p>
         </div>
 
         <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line">

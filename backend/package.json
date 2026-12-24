@@ -11,7 +11,9 @@
     "smoke": "tsx src/scripts/smoke.ts",
     "console": "tsx src/scripts/console.ts",
         "styles:export": "tsx src/scripts/styles_export.ts",
-    "styles:import": "tsx src/scripts/styles_import.ts"
+        "styles:import": "tsx src/scripts/styles_import.ts",
+    "countries:import": "tsx src/scripts/countries_import.ts"
+    
   },
   "keywords": [],
   "author": "",
