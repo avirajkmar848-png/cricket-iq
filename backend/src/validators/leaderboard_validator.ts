@@ -18,3 +18,13 @@ export const bowlingLeaderboardQuerySchema = statsFilterSchema.extend({
   minBalls: z.coerce.number().int().min(0).max(10000).optional(),
   minWickets: z.coerce.number().int().min(0).max(1000).optional(),
 })
+
+export const battingScatterQuerySchema = statsFilterSchema.extend({
+  minBalls: z.coerce.number().int().min(0).max(10000).optional(),
+  minOuts: z.coerce.number().int().min(0).max(1000).optional(),
+})
+
+export const bowlingScatterQuerySchema = statsFilterSchema.extend({
+  minBalls: z.coerce.number().int().min(0).max(10000).optional(),
+  minWickets: z.coerce.number().int().min(0).max(1000).optional(),
+})

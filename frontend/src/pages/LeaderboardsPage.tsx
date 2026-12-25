@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   getBattingLeaderboard,
+  getBattingScatter,
   getBowlingLeaderboard,
+  getBowlingScatter,
 } from '../api/leaderboards'
 import LeaderboardTable, { type Column } from '../components/LeaderboardTable'
+import ScatterChart from '../components/ScatterChart'
 import { fmt, fmtInt } from '../lib/format'
 import { useSeasons } from '../lib/useSeasons'
 import type {
@@ -14,6 +17,7 @@ import type {
   BowlingStats,
   LeaderboardEntry,
   Phase,
+  ScatterEntry,
 } from '../api/types'
 
 type Discipline = 'batting' | 'bowling'
@@ -171,6 +175,49 @@ export default function LeaderboardsPage() {
       active = false
     }
   }, [discipline, metric, season, phase, minBalls, minOuts, minWickets, limit])
+
+    // The scatter shows every qualified player, not the ranked top N, so it
+  // needs a real sample: at least 60 balls and 1 out / 1 wicket.
+  const chartMinBalls = Math.max(60, minBalls ?? 0)
+  const chartMinOuts = Math.max(1, minOuts ?? 0)
+  const chartMinWickets = Math.max(1, minWickets ?? 0)
+
+  const [battingScatter, setBattingScatter] = useState<ScatterEntry<BattingStats>[]>([])
+  const [bowlingScatter, setBowlingScatter] = useState<ScatterEntry<BowlingStats>[]>([])
+  const [scatterLoading, setScatterLoading] = useState(true)
+  const [scatterError, setScatterError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    setScatterLoading(true)
+    setScatterError(null)
+
+    const common = { season, phase, minBalls: chartMinBalls }
+    const load =
+      discipline === 'batting'
+        ? getBattingScatter({ ...common, minOuts: chartMinOuts }).then((response) => {
+            if (active) setBattingScatter(response.data)
+          })
+        : getBowlingScatter({ ...common, minWickets: chartMinWickets }).then((response) => {
+            if (active) setBowlingScatter(response.data)
+          })
+
+    load
+      .catch((cause: unknown) => {
+        if (active) {
+          setScatterError(
+            cause instanceof Error ? cause.message : 'Failed to load scatter chart',
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setScatterLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [discipline, season, phase, chartMinBalls, chartMinOuts, chartMinWickets])
 
   function update(next: Record<string, string | null>) {
     const copy = new URLSearchParams(params)
@@ -404,6 +451,33 @@ export default function LeaderboardsPage() {
           </button>
         )}
       </div>
+
+            <div className="mt-6">
+        {scatterLoading && (
+          <p className="rounded-lg border border-line bg-ink-900 px-4 py-6 text-sm text-mute">
+            Loading scatter…
+          </p>
+        )}
+        {scatterError && <p className="text-sm text-rose-400">{scatterError}</p>}
+        {!scatterLoading && !scatterError && discipline === 'batting' && (
+          <ScatterChart
+            discipline="batting"
+            rows={battingScatter}
+            minBalls={chartMinBalls}
+            minOuts={chartMinOuts}
+          />
+        )}
+        {!scatterLoading && !scatterError && discipline === 'bowling' && (
+          <ScatterChart
+            discipline="bowling"
+            rows={bowlingScatter}
+            minBalls={chartMinBalls}
+            minWickets={chartMinWickets}
+          />
+        )}
+      </div>
+
+
 
       {loading && <p className="mt-6 text-sm text-slate-400">Loading…</p>}
       {error && <p className="mt-6 text-sm text-rose-400">{error}</p>}

@@ -6,10 +6,14 @@ import {
   bowlingMetricSchema,
   BATTING_METRICS,
   BOWLING_METRICS,
+  battingScatterQuerySchema,
+  bowlingScatterQuerySchema
 } from '../validators/leaderboard_validator.js'
 import {
   listBattingLeaderboard,
   listBowlingLeaderboard,
+  listBattingScatter,
+  listBowlingScatter,
 } from '../services/leaderboard_service.js'
 
 export const getBattingLeaderboardHandler = async (
@@ -105,6 +109,64 @@ export const getBowlingLeaderboardHandler = async (
     res.status(500).json({
       success: false,
       message: 'Failed to fetch bowling leaderboard',
+    })
+  }
+}
+
+export const getBattingScatterHandler = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const validation = battingScatterQuerySchema.safeParse(req.query)
+
+  if (!validation.success) {
+    res.status(400).json({
+      success: false,
+      errors: validation.error.flatten().fieldErrors,
+    })
+    return
+  }
+
+  const { minBalls, minOuts, ...filter } = validation.data
+
+  try {
+    const rows = await listBattingScatter(filter, { minBalls, minOuts })
+
+    res.status(200).json({ success: true, count: rows.length, data: rows })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch batting scatter',
+    })
+  }
+}
+
+export const getBowlingScatterHandler = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const validation = bowlingScatterQuerySchema.safeParse(req.query)
+
+  if (!validation.success) {
+    res.status(400).json({
+      success: false,
+      errors: validation.error.flatten().fieldErrors,
+    })
+    return
+  }
+
+  const { minBalls, minWickets, ...filter } = validation.data
+
+  try {
+    const rows = await listBowlingScatter(filter, { minBalls, minWickets })
+
+    res.status(200).json({ success: true, count: rows.length, data: rows })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch bowling scatter',
     })
   }
 }

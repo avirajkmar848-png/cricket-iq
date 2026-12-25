@@ -63,6 +63,18 @@ export type LeaderboardResponse<S> = {
   data: LeaderboardEntry<S>[]
 }
 
+export type ScatterEntry<S> = {
+  id: number
+  name: string
+  stats: S
+}
+
+export type ScatterResponse<S> = {
+  success: boolean
+  count: number
+  data: ScatterEntry<S>[]
+}
+
 export type PlayerSummary = {
   id: number
   name: string
@@ -73,6 +85,12 @@ export type PlayerSummary = {
   isWicketkeeper: boolean
 }
 
+export type PlayerSeasonStats = {
+  season: number
+  batting: BattingStats | null
+  bowling: BowlingStats | null
+}
+
 export type PlayerProfileResponse = {
   success: boolean
   data: {
@@ -80,6 +98,7 @@ export type PlayerProfileResponse = {
     batting: BattingStats | null
     bowling: BowlingStats | null
     span: { firstSeason: number; lastSeason: number; seasons: number } | null
+    seasons: PlayerSeasonStats[]
   }
 }
 

@@ -93,18 +93,20 @@ function clamp(value: number, min: number, max: number) {
   return entries.slice(0, limit).map((entry, index) => ({ rank: index + 1, ...entry }))
 }
 
-export async function getBattingLeaderboard(
-  metric: BattingMetric,
-  filter: StatsFilter = {},
-  options: LeaderboardOptions = {},
-): Promise<LeaderboardEntry<BattingStats>[]> {
-  const config = BATTING_METRICS[metric]
-  if (!config) throw new Error(`Unknown batting metric: ${metric}`)
+type BattingTotals = BattingRow & { id: number; name: string }
+type BowlingTotals = BowlingRow & { id: number; name: string }
 
-     const limit = clamp(options.limit ?? 10, 1, 100)
-  const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
-  const minOuts = Math.max(0, options.minOuts ?? 0)
-    const rows = await prisma.$queryRaw<(BattingRow & { id: number; name: string })[]>(Prisma.sql`
+export type ScatterEntry<Stats> = {
+  id: number
+  name: string
+  stats: Stats
+}
+
+export type BattingScatterOptions = { minBalls?: number; minOuts?: number }
+export type BowlingScatterOptions = { minBalls?: number; minWickets?: number }
+
+async function getBattingTotals(filter: StatsFilter): Promise<BattingTotals[]> {
+  return prisma.$queryRaw<BattingTotals[]>(Prisma.sql`
     WITH per_match AS (
       SELECT
         d."batterId" AS "playerId",
@@ -137,31 +139,10 @@ export async function getBattingLeaderboard(
     JOIN players p ON p.id = m."playerId"
     GROUP BY p.id, p.name
   `)
-
-    const entries = rows.flatMap((row) => {
-    const { id, name, ...counts } = row
-    const stats = toBattingStats(counts)
-
-    if (stats.balls < minBalls || stats.outs < minOuts) return []
-    return [{ id, name, stats, value: config.pick(stats) }]
-  })
-
-  return finish(entries, config.direction, (s) => s.balls, limit)
 }
 
-export async function getBowlingLeaderboard(
-  metric: BowlingMetric,
-  filter: StatsFilter = {},
-  options: LeaderboardOptions = {},
-): Promise<LeaderboardEntry<BowlingStats>[]> {
-  const config = BOWLING_METRICS[metric]
-  if (!config) throw new Error(`Unknown bowling metric: ${metric}`)
-
-     const limit = clamp(options.limit ?? 10, 1, 100)
-  const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
-  const minWickets = Math.max(0, options.minWickets ?? 0)
-
-    const rows = await prisma.$queryRaw<(BowlingRow & { id: number; name: string })[]>(Prisma.sql`
+async function getBowlingTotals(filter: StatsFilter): Promise<BowlingTotals[]> {
+  return prisma.$queryRaw<BowlingTotals[]>(Prisma.sql`
     WITH per_match AS (
       SELECT
         d."bowlerId" AS "playerId",
@@ -200,13 +181,88 @@ export async function getBowlingLeaderboard(
     JOIN players p ON p.id = m."playerId"
     GROUP BY p.id, p.name
   `)
-    const entries = rows.flatMap((row) => {
+}
+
+export async function getBattingLeaderboard(
+  metric: BattingMetric,
+  filter: StatsFilter = {},
+  options: LeaderboardOptions = {},
+): Promise<LeaderboardEntry<BattingStats>[]> {
+  const config = BATTING_METRICS[metric]
+  if (!config) throw new Error(`Unknown batting metric: ${metric}`)
+
+  const limit = clamp(options.limit ?? 10, 1, 100)
+  const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
+  const minOuts = Math.max(0, options.minOuts ?? 0)
+
+  const rows = await getBattingTotals(filter)
+  const entries = rows.flatMap((row) => {
+    const { id, name, ...counts } = row
+    const stats = toBattingStats(counts)
+
+    if (stats.balls < minBalls || stats.outs < minOuts) return []
+    return [{ id, name, stats, value: config.pick(stats) }]
+  })
+
+  return finish(entries, config.direction, (s) => s.balls, limit)
+}
+
+export async function getBowlingLeaderboard(
+  metric: BowlingMetric,
+  filter: StatsFilter = {},
+  options: LeaderboardOptions = {},
+): Promise<LeaderboardEntry<BowlingStats>[]> {
+  const config = BOWLING_METRICS[metric]
+  if (!config) throw new Error(`Unknown bowling metric: ${metric}`)
+
+  const limit = clamp(options.limit ?? 10, 1, 100)
+  const minBalls = Math.max(0, options.minBalls ?? config.minBalls)
+  const minWickets = Math.max(0, options.minWickets ?? 0)
+
+  const rows = await getBowlingTotals(filter)
+  const entries = rows.flatMap((row) => {
     const { id, name, ...counts } = row
     const stats = toBowlingStats(counts)
 
     if (stats.balls < minBalls || stats.wickets < minWickets) return []
     return [{ id, name, stats, value: config.pick(stats) }]
   })
-  
-  return finish(entries, config.direction, (s) => s.balls, limit,config.rank)
+
+  return finish(entries, config.direction, (s) => s.balls, limit, config.rank)
+}
+
+/** Every qualified batter for the filter — the scatter plot's pool. */
+export async function getBattingScatter(
+  filter: StatsFilter = {},
+  options: BattingScatterOptions = {},
+): Promise<ScatterEntry<BattingStats>[]> {
+  const minBalls = Math.max(0, options.minBalls ?? 0)
+  const minOuts = Math.max(0, options.minOuts ?? 0)
+
+  const rows = await getBattingTotals(filter)
+  return rows.flatMap((row) => {
+    const { id, name, ...counts } = row
+    const stats = toBattingStats(counts)
+
+    if (stats.balls < minBalls || stats.outs < minOuts) return []
+    return [{ id, name, stats }]
+  })
+}
+
+/** Every qualified bowler for the filter — the scatter plot's pool. */
+export async function getBowlingScatter(
+  filter: StatsFilter = {},
+  options: BowlingScatterOptions = {},
+): Promise<ScatterEntry<BowlingStats>[]> {
+  const minBalls = Math.max(0, options.minBalls ?? 0)
+  const minWickets = Math.max(0, options.minWickets ?? 0)
+
+  const rows = await getBowlingTotals(filter)
+  return rows.flatMap((row) => {
+    const { id, name, ...counts } = row
+    const stats = toBowlingStats(counts)
+
+    if (stats.balls < minBalls || stats.wickets < minWickets) return []
+    return [{ id, name, stats }]
+  })
 }

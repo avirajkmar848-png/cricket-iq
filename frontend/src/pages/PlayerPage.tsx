@@ -13,11 +13,13 @@ import SplitTable, { type SplitColumn } from '../components/SplitTable'
 import StatCard from '../components/StatCard'
 import { fmt, fmtInt } from '../lib/format'
 import { useSeasons } from '../lib/useSeasons'
+import SeasonTrend from '../components/SeasonTrend'
 import type {
   BattingSplitRow,
   BattingStats,
   BowlingSplitRow,
   BowlingStats,
+  PlayerSeasonStats,
   PlayerSummary,
 } from '../api/types'
 import SimilarPlayers from '../components/SimilarPlayers'
@@ -28,6 +30,7 @@ type Profile = {
   batting: BattingStats | null
   bowling: BowlingStats | null
   span: { firstSeason: number; lastSeason: number; seasons: number } | null
+    seasons: PlayerSeasonStats[]
 }
 
 type Discipline = 'batting' | 'bowling'
@@ -280,6 +283,9 @@ export default function PlayerPage() {
       : `Career, ${span.firstSeason} – ${span.lastSeason} · ${span.seasons} seasons`
     : 'Career'
 
+      const hasBatting = profile.seasons.some((row) => row.batting !== null)
+  const hasBowling = profile.seasons.some((row) => row.bowling !== null)
+
   const meta = [
     player.role,
     player.country,
@@ -395,6 +401,18 @@ export default function PlayerPage() {
           {`${player.name} has no IPL data${season ? ` in ${season}.` : ' in this dataset.'}`}
           {season ? ' Try another season, or switch back to Career.' : ''}
         </p>
+      )}
+
+            {seasons.length > 0 && profile.seasons.length > 0 && (
+        <SeasonTrend
+          key={player.id}
+          rows={profile.seasons}
+          seasons={seasons.map((item) => item.season)}
+          activeSeason={season}
+          onSeasonChange={changeSeason}
+          canBat={hasBatting}
+          canBowl={hasBowling}
+        />
       )}
 
       {hasData && (

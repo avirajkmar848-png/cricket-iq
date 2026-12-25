@@ -4,6 +4,10 @@ import {
   type BattingMetric,
   type BowlingMetric,
   type LeaderboardOptions,
+  type BattingScatterOptions,
+  type BowlingScatterOptions,
+  getBattingScatter,
+  getBowlingScatter,
 } from '../analytics/leaderboards.js'
 import type { StatsFilter } from '../analytics/metrics.js'
 
@@ -21,4 +25,17 @@ export async function listBowlingLeaderboard(
   options: LeaderboardOptions,
 ) {
   return getBowlingLeaderboard(metric, filter, options)
+}
+export async function listBattingScatter(
+  filter: StatsFilter,
+  options: BattingScatterOptions,
+) {
+  return getBattingScatter(filter, options)
+}
+
+export async function listBowlingScatter(
+  filter: StatsFilter,
+  options: BowlingScatterOptions,
+) {
+  return getBowlingScatter(filter, options)
 }

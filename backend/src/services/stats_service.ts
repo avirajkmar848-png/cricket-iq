@@ -7,6 +7,7 @@ import {
   type StatsFilter,
 } from '../analytics/metrics.js'
 import { searchPlayers, type PlayerSummary } from '../analytics/players.js'
+import { getBattingBySeason, getBowlingBySeason } from '../analytics/career.js'
 
 export { searchPlayers }
 
@@ -16,11 +17,18 @@ export type PlayerSpan = {
   seasons: number
 }
 
+export type PlayerSeason = {
+  season: number
+  batting: BattingStats | null
+  bowling: BowlingStats | null
+}
+
 export type PlayerProfile = {
   player: PlayerSummary
   batting: BattingStats | null
   bowling: BowlingStats | null
   span: PlayerSpan | null
+  seasons: PlayerSeason[]
 }
 
 export const PLAYER_FIELDS = {
@@ -58,19 +66,35 @@ export async function getPlayerProfile(
 
   if (!player) return null
 
-  const [batting, bowling, spanRows] = await Promise.all([
+  const [batting, bowling, battingSeasons, bowlingSeasons] = await Promise.all([
     missingToNull(getBattingStats(player.id, filter), 'No batting data'),
     missingToNull(getBowlingStats(player.id, filter), 'No bowling data'),
-    // Seasons in which this player appeared as batter or bowler.
-    // Every player in the dataset has at least one delivery.
-    prisma.$queryRaw<PlayerSpan[]>`
-      SELECT min("season")::int AS "firstSeason",
-             max("season")::int AS "lastSeason",
-             count(DISTINCT "season")::int AS "seasons"
-      FROM deliveries
-      WHERE "batterId" = ${player.id} OR "bowlerId" = ${player.id}
-    `,
+    getBattingBySeason(player.id),
+    getBowlingBySeason(player.id),
   ])
 
-  return { player, batting, bowling, span: spanRows[0] ?? null }
+  // Merge both disciplines into one ordered row per season.
+  const bySeason = new Map<number, PlayerSeason>()
+  for (const { season, stats } of battingSeasons) {
+    bySeason.set(season, { season, batting: stats, bowling: null })
+  }
+  for (const { season, stats } of bowlingSeasons) {
+    const entry = bySeason.get(season) ?? { season, batting: null, bowling: null }
+    entry.bowling = stats
+    bySeason.set(season, entry)
+  }
+
+  const seasons = [...bySeason.values()].sort((a, b) => a.season - b.season)
+
+  // The span is now derived from the same rows, so the header and the
+  // chart can never disagree about which seasons exist.
+  const span: PlayerSpan | null = seasons.length
+    ? {
+        firstSeason: seasons[0].season,
+        lastSeason: seasons[seasons.length - 1].season,
+        seasons: seasons.length,
+      }
+    : null
+
+  return { player, batting, bowling, span, seasons }
 }

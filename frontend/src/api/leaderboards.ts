@@ -7,6 +7,7 @@ import type {
   BowlingStats,
   LeaderboardResponse,
   Phase,
+  ScatterResponse
 } from './types'
 
 type LeaderboardParams = {
@@ -34,4 +35,22 @@ export const getBowlingLeaderboard = (
     `/leaderboards/bowling/${metric}${toQuery(params)}`,
   )
 
-  
+  type ScatterParams = {
+  season?: number | null
+  phase?: Phase | null
+  minBalls?: number
+}
+
+export const getBattingScatter = (
+  params: ScatterParams & { minOuts?: number } = {},
+) =>
+  api.get<ScatterResponse<BattingStats>>(
+    `/leaderboards/batting/scatter${toQuery(params)}`,
+  )
+
+export const getBowlingScatter = (
+  params: ScatterParams & { minWickets?: number } = {},
+) =>
+  api.get<ScatterResponse<BowlingStats>>(
+    `/leaderboards/bowling/scatter${toQuery(params)}`,
+  )
