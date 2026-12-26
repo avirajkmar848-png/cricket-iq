@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js'
 import { compareBatting, compareBowling } from '../analytics/comparison.js'
 import type { StatsFilter } from '../analytics/metrics.js'
+import { getRadarComparison, type RadarDiscipline } from '../analytics/radar.js'
 
 async function findPlayerIdName(id: number) {
   return prisma.player.findUnique({
@@ -47,4 +48,20 @@ export async function compareBowlingByIds(
     b: { id: b.id, name: b.name, stats: result.b.stats },
     leaders: result.leaders,
   }
+}
+
+export async function compareRadarByIds(
+  aId: number,
+  bId: number,
+  discipline: RadarDiscipline,
+  filter: StatsFilter,
+) {
+  const [a, b] = await Promise.all([
+    findPlayerIdName(aId),
+    findPlayerIdName(bId),
+  ])
+
+  if (!a || !b) return null
+
+  return getRadarComparison(a, b, discipline, filter)
 }

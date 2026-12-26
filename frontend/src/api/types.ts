@@ -196,6 +196,36 @@ export type CompareResponse<Stats> = {
   leaders: Partial<Record<string, Leader>>
 }
 
+export type RadarValue = {
+  value: number
+  percentile: number
+} | null
+
+export type RadarAxis = {
+  key: string
+  label: string
+  format: 'int' | 'dec'
+  a: RadarValue
+  b: RadarValue
+}
+
+export type RadarPlayerInfo = {
+  id: number
+  name: string
+  qualified: boolean
+  balls: number
+}
+
+export type RadarResponse = {
+  success: boolean
+  discipline: 'batting' | 'bowling'
+  poolSize: number
+  minimum: { balls: number; outs?: number; wickets?: number }
+  a: RadarPlayerInfo
+  b: RadarPlayerInfo
+  axes: RadarAxis[]
+}
+
 export type PlayerListResponse = {
   success: boolean
   page: number
@@ -467,4 +497,84 @@ export type SeasonsResponse = {
   success: boolean
   count: number
   data: SeasonSummary[]
+}
+
+export type MatchResultType = 'win' | 'tie' | 'no result'
+
+export type MatchListItem = {
+  id: number
+  date: string
+  season: number
+  venue: string
+  team1: TeamSummary
+  team2: TeamSummary
+  result: string
+  resultType: MatchResultType
+}
+
+export type MatchListResponse = {
+  success: boolean
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  data: MatchListItem[]
+}
+
+export type MatchOver = {
+  over: number
+  runs: number
+  wickets: number
+  cumRuns: number
+  cumWickets: number
+}
+
+export type MatchBall = {
+  id: number
+  over: number
+  ballInOver: number
+  batter: string
+  bowler: string
+  batRuns: number
+  totalRuns: number
+  extras: number
+  isLegal: boolean
+  isWide: boolean
+  isNoBall: boolean
+  isWicket: boolean
+  wicketKind: string | null
+  cumRuns: number
+  cumWickets: number
+}
+
+export type MatchInnings = {
+  inning: number
+  isSuperOver: boolean
+  label: string
+  team: TeamSummary
+  runs: number
+  wickets: number
+  legalBalls: number
+  overs: MatchOver[]
+  deliveries: MatchBall[]
+}
+
+export type MatchDetail = {
+  id: number
+  date: string
+  season: number
+  venue: VenueSummary
+  team1: TeamSummary
+  team2: TeamSummary
+  toss: { winner: TeamSummary; decision: string | null } | null
+  resultType: MatchResultType
+  result: string
+  winner: TeamSummary | null
+  superOverCount: number
+  innings: MatchInnings[]
+}
+
+export type MatchDetailResponse = {
+  success: boolean
+  data: MatchDetail
 }

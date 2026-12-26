@@ -4,6 +4,7 @@ import { getChaseSummary } from '../api/chases'
 import { fmt, fmtInt } from '../lib/format'
 import { useSeasons } from '../lib/useSeasons'
 import type { ChaseBucket, ChaseSummary } from '../api/types'
+import ChaseWinChart from '../components/ChaseWinChart'
 
 const HEAD =
   'px-3 py-2 text-right text-[10px] font-semibold uppercase tracking-[0.12em] text-mute'
@@ -177,7 +178,7 @@ export default function ChasePressurePage() {
               Runs needed per over at the end of the over.
             </p>
             <div className="mt-3">
-              <PressureBars rows={data.byRequiredRate} />
+              <ChaseWinChart rows={data.byRequiredRate} />
             </div>
           </section>
 

@@ -4,6 +4,7 @@ import type {
   BattingStats,
   BowlingStats,
   CompareResponse,
+  RadarResponse
 } from './types'
 
 type CompareParams = {
@@ -30,4 +31,16 @@ export const compareBowling = (
 ) =>
   api.get<CompareResponse<BowlingStats>>(
     `/compare/bowling${toQuery({ aId, bId, ...params })}`,
+  )
+
+  export type RadarDiscipline = 'batting' | 'bowling'
+
+export const compareRadar = (
+  aId: number,
+  bId: number,
+  discipline: RadarDiscipline,
+  params: { season?: number | null } = {},
+) =>
+  api.get<RadarResponse>(
+    `/compare/radar${toQuery({ aId, bId, discipline, ...params })}`,
   )

@@ -139,6 +139,74 @@ const checks: Check[] = [
         : JSON.stringify(b?.leaders),
   },
 
+    {
+    name: "compare/radar batting 112 vs 170",
+    path: "/api/compare/radar?aId=112&bId=170&discipline=batting",
+    expect: 200,
+    verify: (b) =>
+      b?.discipline === "batting" &&
+      b?.poolSize === 392 &&
+      b?.minimum?.balls === 60 &&
+      b?.a?.id === 112 &&
+      b?.b?.id === 170 &&
+      b?.a?.qualified === true &&
+      b?.b?.qualified === true &&
+      b?.axes?.length === 6 &&
+      b?.axes?.[0]?.key === "runs" &&
+      b?.axes?.[0]?.a?.value === 9346 &&
+      b?.axes?.[0]?.b?.value === 5828 &&
+      b?.axes?.[0]?.b?.percentile === 99
+        ? null
+        : JSON.stringify({
+            discipline: b?.discipline,
+            poolSize: b?.poolSize,
+            firstAxis: b?.axes?.[0],
+          }),
+  },
+  {
+    name: "compare/radar bowling 8 vs 49",
+    path: "/api/compare/radar?aId=8&bId=49&discipline=bowling",
+    expect: 200,
+    verify: (b) =>
+      b?.discipline === "bowling" &&
+      b?.poolSize === 404 &&
+      b?.minimum?.wickets === 1 &&
+      b?.axes?.length === 5 &&
+      b?.axes?.[0]?.key === "wickets" &&
+      b?.axes?.[0]?.a?.value === 233 &&
+      b?.axes?.[0]?.b?.value === 209 &&
+      b?.axes?.[1]?.a?.value === 8.18 &&
+      b?.axes?.[1]?.b?.value === 6.93 &&
+      b?.axes?.[1]?.b?.percentile === 97
+        ? null
+        : JSON.stringify({
+            discipline: b?.discipline,
+            poolSize: b?.poolSize,
+            axes: b?.axes?.slice(0, 2),
+          }),
+  },
+  {
+    name: "400 radar bad discipline",
+    path: "/api/compare/radar?aId=112&bId=170&discipline=fielding",
+    expect: 400,
+  },
+  {
+    name: "400 radar same player",
+    path: "/api/compare/radar?aId=112&bId=112&discipline=batting",
+    expect: 400,
+    verify: (b) =>
+      b?.message === "Choose two different players"
+        ? null
+        : JSON.stringify(b),
+  },
+  {
+    name: "404 radar unknown player",
+    path: "/api/compare/radar?aId=112&bId=999999&discipline=batting",
+    expect: 404,
+    verify: (b) =>
+      b?.message === "Player not found" ? null : JSON.stringify(b),
+  },
+
   {
     name: "leaderboards/batting/runs",
     path: "/api/leaderboards/batting/runs?limit=3",
@@ -222,6 +290,122 @@ const checks: Check[] = [
     expect: 200,
     verify: (b) => (b?.data?.length === 19 ? null : `count=${b?.data?.length}`),
   },
+
+    {
+    name: "matches list",
+    path: "/api/matches",
+    expect: 200,
+    verify: (b) =>
+      b?.total === 1243 &&
+      b?.data?.length === 25 &&
+      b?.data?.[0]?.id === 3729 &&
+      b?.data?.[0]?.result === "Royal Challengers Bengaluru won by 5 wickets"
+        ? null
+        : `total=${b?.total}, rows=${b?.data?.length}, first=${b?.data?.[0]?.id}, result=${b?.data?.[0]?.result}`,
+  },
+  {
+    name: "matches list season 2026",
+    path: "/api/matches?season=2026",
+    expect: 200,
+    verify: (b) =>
+      b?.total === 74 && b?.data?.every((m: any) => m.season === 2026)
+        ? null
+        : `total=${b?.total}`,
+  },
+  {
+    name: "matches list MI 2026",
+    path: "/api/matches?season=2026&teamId=7&pageSize=5",
+    expect: 200,
+    verify: (b) =>
+      b?.total === 14 && b?.data?.length === 5 && b?.totalPages === 3
+        ? null
+        : `total=${b?.total}, rows=${b?.data?.length}, pages=${b?.totalPages}`,
+  },
+  {
+    name: "matches list past end",
+    path: "/api/matches?season=2008&page=99",
+    expect: 200,
+    verify: (b) =>
+      b?.total === 58 && b?.data?.length === 0
+        ? null
+        : `total=${b?.total}, rows=${b?.data?.length}`,
+  },
+  {
+    name: "match 3729 detail",
+    path: "/api/matches/3729",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.date === "2026-05-31" &&
+      b?.data?.result === "Royal Challengers Bengaluru won by 5 wickets" &&
+      b?.data?.winner?.shortName === "RCB" &&
+      b?.data?.innings?.length === 2 &&
+      b?.data?.innings?.[0]?.runs === 155 &&
+      b?.data?.innings?.[1]?.runs === 161 &&
+      b?.data?.innings?.[1]?.overs?.length === 18
+        ? null
+        : JSON.stringify({
+            date: b?.data?.date,
+            result: b?.data?.result,
+            innings: b?.data?.innings?.map((i: any) => [
+              i.label,
+              i.team?.shortName,
+              i.runs,
+              i.wickets,
+              i.overs?.length,
+            ]),
+          }),
+  },
+  {
+    name: "match 2553 detail (super over)",
+    path: "/api/matches/2553",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.result === "Match tied; Rajasthan Royals won the Super Over" &&
+      b?.data?.superOverCount === 1 &&
+      b?.data?.innings?.length === 4 &&
+      b?.data?.innings?.[2]?.label === "Super Over" &&
+      b?.data?.innings?.[3]?.team?.shortName === "RR" &&
+      b?.data?.innings?.[3]?.runs === 18
+        ? null
+        : JSON.stringify({
+            result: b?.data?.result,
+            labels: b?.data?.innings?.map((i: any) => i.label),
+            so: b?.data?.innings?.slice(2).map((i: any) => [i.team?.shortName, i.runs, i.wickets]),
+          }),
+  },
+  {
+    name: "match 3278 detail (two super overs)",
+    path: "/api/matches/3278",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.result === "Match tied; Punjab Kings won the second Super Over" &&
+      b?.data?.superOverCount === 2 &&
+      b?.data?.innings?.length === 6 &&
+      b?.data?.innings?.[2]?.label === "Super Over 1" &&
+      b?.data?.innings?.[5]?.label === "Super Over 2" &&
+      b?.data?.innings?.[5]?.runs === 15
+        ? null
+        : JSON.stringify({
+            result: b?.data?.result,
+            labels: b?.data?.innings?.map((i: any) => i.label),
+            soRuns: b?.data?.innings?.slice(2).map((i: any) => [i.team?.shortName, i.runs, i.wickets]),
+          }),
+  },
+  {
+    name: "match 2728 detail (no result)",
+    path: "/api/matches/2728",
+    expect: 200,
+    verify: (b) =>
+      b?.data?.result === "No result" &&
+      b?.data?.winner === null &&
+      b?.data?.innings?.length === 1 &&
+      b?.data?.innings?.[0]?.team?.shortName === "DC" &&
+      b?.data?.innings?.[0]?.runs === 56 &&
+      b?.data?.innings?.[0]?.overs?.length === 11
+        ? null
+        : JSON.stringify(b?.data?.innings?.map((i: any) => [i.team?.shortName, i.runs, i.wickets, i.overs?.length])),
+  },
+
   {
     name: "400 records bad limit",
     path: "/api/records?limit=0",
@@ -261,6 +445,35 @@ const checks: Check[] = [
     expect: 404,
     verify: (b) => (b?.success === false ? null : "non-JSON body"),
   },
+
+    {
+    name: "404 unknown match",
+    path: "/api/matches/999999",
+    expect: 404,
+    verify: (b) =>
+      b?.message === "Match not found" ? null : JSON.stringify(b),
+  },
+  {
+    name: "400 non-numeric match id",
+    path: "/api/matches/abc",
+    expect: 400,
+  },
+  {
+    name: "400 matches bad season",
+    path: "/api/matches?season=abc",
+    expect: 400,
+  },
+  {
+    name: "400 matches bad page",
+    path: "/api/matches?page=0",
+    expect: 400,
+  },
+  {
+    name: "400 matches bad teamId",
+    path: "/api/matches?teamId=0",
+    expect: 400,
+  },
+
 ];
 
 let failures = 0;

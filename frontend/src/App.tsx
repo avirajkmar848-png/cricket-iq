@@ -15,6 +15,8 @@ import ExplorePage from './pages/ExplorePage'
 import ChasePressurePage from './pages/ChasePressurePage'
 import RecordsPage from './pages/RecordsPage'
 import SeasonsPage from './pages/SeasonsPage'
+import MatchesPage from './pages/MatchesPage'
+import MatchPage from './pages/MatchPage'
 
 export default function App() {
   return (
@@ -34,9 +36,11 @@ export default function App() {
           <Route path="explore/partnerships" element={<PartnershipsPage />} />
           <Route path="partnerships" element={<Navigate to="/explore/partnerships" replace />} />
           <Route path="*" element={<NotFoundPage />} />
-                    <Route path="explore/chase-pressure" element={<ChasePressurePage />} />
-                    <Route path="explore/records" element={<RecordsPage />} />
-                    <Route path="explore/seasons" element={<SeasonsPage />} />
+          <Route path="explore/chase-pressure" element={<ChasePressurePage />} />
+          <Route path="explore/records" element={<RecordsPage />} />
+          <Route path="explore/seasons" element={<SeasonsPage />} />
+          <Route path="matches" element={<MatchesPage />} />
+          <Route path="matches/:id" element={<MatchPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

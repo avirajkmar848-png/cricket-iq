@@ -4,6 +4,7 @@ import { getHeadToHead } from '../api/matchups'
 import StatCard from './StatCard'
 import { fmt, fmtInt, fmtOrDash } from '../lib/format'
 import type { HeadToHeadResponse } from '../api/types'
+import DismissalBars from './DismissalBars'
 
 type Props = {
   batterId: number
@@ -104,18 +105,8 @@ export default function HeadToHeadResult({ batterId, bowlerId }: Props) {
                 {bowler.name} has never dismissed {batter.name}.
               </p>
             ) : (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {data.dismissals.map((dismissal) => (
-                  <span
-                    key={dismissal.kind}
-                    className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm"
-                  >
-                    <span className="font-semibold">{dismissal.count}×</span>
-                    <span className="ml-2 text-slate-400">
-                      {dismissal.kind[0].toUpperCase() + dismissal.kind.slice(1)}
-                    </span>
-                  </span>
-                ))}
+                            <div className="mt-3">
+                <DismissalBars rows={data.dismissals} />
               </div>
             )}
           </div>

@@ -93,8 +93,8 @@ function clamp(value: number, min: number, max: number) {
   return entries.slice(0, limit).map((entry, index) => ({ rank: index + 1, ...entry }))
 }
 
-type BattingTotals = BattingRow & { id: number; name: string }
-type BowlingTotals = BowlingRow & { id: number; name: string }
+export type BattingTotals = BattingRow & { id: number; name: string }
+export type BowlingTotals = BowlingRow & { id: number; name: string }
 
 export type ScatterEntry<Stats> = {
   id: number
@@ -105,7 +105,7 @@ export type ScatterEntry<Stats> = {
 export type BattingScatterOptions = { minBalls?: number; minOuts?: number }
 export type BowlingScatterOptions = { minBalls?: number; minWickets?: number }
 
-async function getBattingTotals(filter: StatsFilter): Promise<BattingTotals[]> {
+export async function getBattingTotals(filter: StatsFilter): Promise<BattingTotals[]> {
   return prisma.$queryRaw<BattingTotals[]>(Prisma.sql`
     WITH per_match AS (
       SELECT
@@ -141,7 +141,7 @@ async function getBattingTotals(filter: StatsFilter): Promise<BattingTotals[]> {
   `)
 }
 
-async function getBowlingTotals(filter: StatsFilter): Promise<BowlingTotals[]> {
+export async function getBowlingTotals(filter: StatsFilter): Promise<BowlingTotals[]> {
   return prisma.$queryRaw<BowlingTotals[]>(Prisma.sql`
     WITH per_match AS (
       SELECT

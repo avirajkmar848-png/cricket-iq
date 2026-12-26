@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { compareBatting, compareBowling } from '../api/compare'
+import { compareBatting, compareBowling,compareRadar } from '../api/compare'
 import { getSeasons } from '../api/reference'
 import CompareTable, { type CompareRowConfig } from '../components/CompareTable'
 import PlayerPicker from '../components/PlayerPicker'
@@ -10,8 +10,10 @@ import type {
   BattingStats,
   BowlingStats,
   CompareResponse,
+  RadarResponse,
   SeasonSummary,
 } from '../api/types'
+import RadarChart from '../components/RadarChart'
 
 type Discipline = 'batting' | 'bowling'
 
@@ -80,6 +82,9 @@ export default function ComparePage() {
     useState<CompareResponse<BattingStats> | null>(null)
   const [bowlingResult, setBowlingResult] =
     useState<CompareResponse<BowlingStats> | null>(null)
+      const [radar, setRadar] = useState<RadarResponse | null>(null)
+  const [radarLoading, setRadarLoading] = useState(false)
+  const [radarError, setRadarError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -91,8 +96,11 @@ export default function ComparePage() {
 
   useEffect(() => {
     if (!aId || !bId || aId === bId) {
-      setBattingResult(null)
+           setBattingResult(null)
       setBowlingResult(null)
+      setRadar(null)
+      setRadarError(null)
+      setRadarLoading(false)
       setError(null)
       setLoading(false)
       return
@@ -101,6 +109,25 @@ export default function ComparePage() {
     let active = true
     setLoading(true)
     setError(null)
+
+        setRadar(null)
+    setRadarError(null)
+    setRadarLoading(true)
+
+    compareRadar(aId, bId, discipline, { season })
+      .then((response) => {
+        if (active) setRadar(response)
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setRadarError(
+            cause instanceof Error ? cause.message : 'Failed to build radar',
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setRadarLoading(false)
+      })
 
     const load =
       discipline === 'batting'
@@ -239,6 +266,12 @@ export default function ComparePage() {
               {discipline === 'batting' ? 'batting' : 'bowling'}
             </span>
           </div>
+
+                    {radarLoading && (
+            <p className="text-xs text-slate-500">Building percentile profile…</p>
+          )}
+          {radarError && <p className="text-xs text-rose-400">{radarError}</p>}
+          {radar && !radarLoading && <RadarChart data={radar} />}
 
           {!loading && !error && discipline === 'batting' && battingResult && (
   <CompareTable

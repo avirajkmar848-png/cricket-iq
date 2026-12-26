@@ -10,6 +10,7 @@ import teamRoutes from "./routes/team_routes.js";
 import chaseRoutes from "./routes/chase_routes.js";
 import recordsRoutes from "./routes/records_routes.js";
 import seasonRoutes from "./routes/season_routes.js";
+import matchRoutes from "./routes/match_routes.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 5000);
@@ -48,6 +49,7 @@ app.use("/api/teams", teamRoutes);
 app.use("/api/chases", chaseRoutes);
 app.use("/api/records", recordsRoutes);
 app.use("/api/seasons", seasonRoutes);
+app.use("/api/matches", matchRoutes);
 
 // Anything under /api that no route claimed is a JSON 404, not Express's HTML page.
 app.use("/api", (_req, res) => {

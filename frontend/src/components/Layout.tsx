@@ -3,6 +3,7 @@ import PlayerSearch from './PlayerSearch'
 
 const LINKS = [
   { to: '/', label: 'Home' },
+  { to: '/matches', label: 'Matches' },
   { to: '/leaderboards', label: 'Leaderboards' },
   { to: '/players', label: 'Players' },
   { to: '/teams', label: 'Teams' },
