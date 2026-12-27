@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.js'
 type BattingMilestoneRow = {
   playerId: number
   name: string
-  hundreds: number
+  centuries: number
   fifties: number
 }
 
@@ -23,7 +23,7 @@ type HatTrickRow = {
 
 export type BattingMilestoneRecord = {
   player: { id: number; name: string }
-  hundreds: number
+  centuries: number
   fifties: number
 }
 
@@ -63,7 +63,7 @@ export async function getMilestones(limit: number): Promise<MilestonesData> {
       SELECT
         p.id AS "playerId",
         p.name AS name,
-        COUNT(*) FILTER (WHERE i.runs >= 100)::int AS hundreds,
+        COUNT(*) FILTER (WHERE i.runs >= 100)::int AS centuries,
         COUNT(*) FILTER (WHERE i.runs >= 50 AND i.runs < 100)::int AS fifties
       FROM innings i
       JOIN players p ON p.id = i."playerId"
@@ -173,13 +173,13 @@ export async function getMilestones(limit: number): Promise<MilestonesData> {
     mostHundreds: [...batting]
       .sort(
         (a, b) =>
-          b.hundreds - a.hundreds || b.fifties - a.fifties || byName(a, b),
+          b.centuries - a.centuries || b.fifties - a.fifties || byName(a, b),
       )
       .slice(0, limit),
     mostFifties: [...batting]
       .sort(
         (a, b) =>
-          b.fifties - a.fifties || b.hundreds - a.hundreds || byName(a, b),
+          b.fifties - a.fifties || b.centuries - a.centuries || byName(a, b),
       )
       .slice(0, limit),
     mostFiveWicketHauls: [...bowling]
@@ -201,5 +201,65 @@ export async function getMilestones(limit: number): Promise<MilestonesData> {
     hatTricks: [...hatTricks]
       .sort((a, b) => b.count - a.count || byName(a, b))
       .slice(0, limit),
+  }
+}
+
+export type PlayerMilestones = {
+  centuries: number
+  fifties: number
+  fiveWicketHauls: number
+  fourWicketHauls: number
+}
+
+/** One player's milestone counts, optionally limited to a season. */
+export async function getPlayerMilestones(
+  playerId: number,
+  season?: number,
+): Promise<PlayerMilestones> {
+  const seasonFilter = season ?? null
+
+  const rows = await prisma.$queryRaw<PlayerMilestones[]>(Prisma.sql`
+    WITH batting_innings AS (
+      SELECT d."matchId", d.inning, SUM(d."batRuns")::int AS runs
+      FROM deliveries d
+      WHERE d."batterId" = ${playerId}
+        AND NOT d."isSuperOver"
+        AND (${seasonFilter}::int IS NULL OR d."season" = ${seasonFilter}::int)
+      GROUP BY d."matchId", d.inning
+    ),
+    bowling_innings AS (
+      SELECT
+        d."matchId",
+        d.inning,
+        COUNT(*) FILTER (
+          WHERE d."isWicket"
+            AND d."wicketKind" IS NOT NULL
+            AND d."wicketKind" NOT IN (
+              'run out',
+              'retired out',
+              'retired hurt',
+              'obstructing the field',
+              'timed out'
+            )
+        )::int AS wickets
+      FROM deliveries d
+      WHERE d."bowlerId" = ${playerId}
+        AND NOT d."isSuperOver"
+        AND (${seasonFilter}::int IS NULL OR d."season" = ${seasonFilter}::int)
+      GROUP BY d."matchId", d.inning
+    )
+    SELECT
+      (SELECT COUNT(*) FILTER (WHERE runs >= 100)::int FROM batting_innings) AS centuries,
+      (SELECT COUNT(*) FILTER (WHERE runs >= 50 AND runs < 100)::int FROM batting_innings) AS fifties,
+      (SELECT COUNT(*) FILTER (WHERE wickets >= 5)::int FROM bowling_innings) AS "fiveWicketHauls",
+      (SELECT COUNT(*) FILTER (WHERE wickets = 4)::int FROM bowling_innings) AS "fourWicketHauls"
+  `)
+
+  const row = rows[0]
+  return {
+    centuries: row?.centuries ?? 0,
+    fifties: row?.fifties ?? 0,
+    fiveWicketHauls: row?.fiveWicketHauls ?? 0,
+    fourWicketHauls: row?.fourWicketHauls ?? 0,
   }
 }

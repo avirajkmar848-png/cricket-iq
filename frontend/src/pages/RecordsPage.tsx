@@ -169,7 +169,7 @@ export default function RecordsPage() {
         key: `hundreds-${row.player.id}`,
         primary: row.player.name,
         secondary: `${fmtInt(row.fifties)} fifties`,
-        value: fmtInt(row.hundreds),
+        value: fmtInt(row.centuries),
         to: `/players/${row.player.id}`,
       })),
     },
@@ -179,7 +179,7 @@ export default function RecordsPage() {
       rows: data.mostFifties.map((row) => ({
         key: `fifties-${row.player.id}`,
         primary: row.player.name,
-        secondary: `${fmtInt(row.hundreds)} hundreds`,
+        secondary: `${fmtInt(row.centuries)} centuries`,
         value: fmtInt(row.fifties),
         to: `/players/${row.player.id}`,
       })),

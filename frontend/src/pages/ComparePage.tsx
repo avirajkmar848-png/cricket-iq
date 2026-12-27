@@ -29,6 +29,8 @@ const BATTING_ROWS: CompareRowConfig<BattingStats>[] = [
   { key: 'outs', label: 'Outs', format: (s) => fmtInt(s.outs) },
   { key: 'sr', label: 'Strike rate', format: (s) => fmt(s.sr), scored: true },
   { key: 'avg', label: 'Average', format: (s) => fmt(s.avg), scored: true },
+  {key:'centuries', label: 'Centuries', format: (s) => fmtInt(s.centuries), scored: true},
+  {key:'fifties', label: 'Fifties', format: (s) => fmtInt(s.fifties), scored: true},
   { key: 'fours', label: 'Fours', format: (s) => fmtInt(s.fours), scored: true },
   { key: 'sixes', label: 'Sixes', format: (s) => fmtInt(s.sixes), scored: true },
   { key: 'dotPct', label: 'Dot %', format: (s) => fmt(s.dotPct), scored: true },
@@ -40,6 +42,8 @@ const BOWLING_ROWS: CompareRowConfig<BowlingStats>[] = [
   { key: 'runs', label: 'Runs conceded', format: (s) => fmtInt(s.runs) },
   { key: 'wickets', label: 'Wickets', format: (s) => fmtInt(s.wickets), scored: true },
   { key: 'economy', label: 'Economy', format: (s) => fmt(s.economy), scored: true },
+  {key:'fourWicketHauls', label: '4-wicket hauls', format: (s) => fmtInt(s.fourWicketHauls), scored: true},
+  {key:'fiveWicketHauls', label: '5-wicket hauls', format: (s) => fmtInt(s.fiveWicketHauls), scored: true},
     {
     key: 'average',
     label: 'Average',

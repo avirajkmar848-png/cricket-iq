@@ -28,6 +28,8 @@ export type BattingStats = {
   outs: number
   fours: number
   sixes: number
+  centuries: number
+  fifties: number
   dots: number
   sr: number
   avg: number
@@ -43,6 +45,8 @@ export type BowlingStats = {
   economy: number
   average: number
   strikeRate: number
+  fourWicketHauls: number
+  fiveWicketHauls: number
   dotPct: number
 }
 
@@ -449,7 +453,7 @@ export type RecordWinByWickets = {
 
 export type RecordBattingMilestone = {
   player: { id: number; name: string }
-  hundreds: number
+  centuries: number
   fifties: number
 }
 
