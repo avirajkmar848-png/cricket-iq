@@ -82,7 +82,8 @@ function standsCte(filter: PartnershipFilter): Prisma.Sql {
           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
         ) AS stand
       FROM deliveries d
-      WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
+      WHERE NOT d."isSuperOver"
+      AND (${season}::int IS NULL OR d."season" = ${season}::int)
     ),
     stands AS (
       SELECT

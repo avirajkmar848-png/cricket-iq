@@ -166,7 +166,7 @@ export default function RecordsPage() {
       title: 'Most centuries',
       note: 'Career hundreds (100+ in an innings)',
       rows: data.mostHundreds.map((row) => ({
-        key: `hundreds-${row.player.id}`,
+        key: `centuries-${row.player.id}`,
         primary: row.player.name,
         secondary: `${fmtInt(row.fifties)} fifties`,
         value: fmtInt(row.centuries),

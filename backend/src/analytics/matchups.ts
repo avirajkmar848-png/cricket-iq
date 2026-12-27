@@ -109,6 +109,7 @@ function filterSql(filter: MatchupFilter): Prisma.Sql {
   return Prisma.sql`
     AND (${season}::int IS NULL OR d."season" = ${season}::int)
     AND (${phase}::text IS NULL OR d."phase"::text = ${phase}::text)
+    AND (${phase}::text = 'SUPEROVER' OR NOT d."isSuperOver")
   `
 }
 
@@ -244,8 +245,9 @@ export async function getHeadToHead(
     JOIN players bp ON bp.id = d."bowlerId"
     WHERE p.name = ${batterName}
       AND bp.name = ${bowlerName}
-      AND d."isBatterOut"
+            AND d."isBatterOut"
       AND d."wicketKind" IS NOT NULL
+      AND d."wicketKind" NOT IN ${NOT_BOWLER_CREDITED}
     ${filterSql(filter)}
     GROUP BY d."wicketKind"
     ORDER BY "count" DESC, "kind" ASC

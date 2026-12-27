@@ -212,7 +212,8 @@ export async function getSimilarBatters(
         COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'POWERPLAY')::int AS "powerplay",
         COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'DEATH')::int AS "death"
       FROM deliveries d
-      WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
+      WHERE  (${season}::int IS NULL OR d."season" = ${season}::int)
+      AND NOT d."isSuperOver"
       GROUP BY d."batterId", d."matchId"
     ),
     career AS (
@@ -333,6 +334,7 @@ export async function getSimilarBowlers(
         COUNT(*) FILTER (WHERE d."isLegal" AND d."phase" = 'DEATH')::int AS "death"
       FROM deliveries d
       WHERE (${season}::int IS NULL OR d."season" = ${season}::int)
+      AND NOT d."isSuperOver"
       GROUP BY d."bowlerId", d."matchId"
     ),
     career AS (

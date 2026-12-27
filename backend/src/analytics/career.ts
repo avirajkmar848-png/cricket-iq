@@ -31,6 +31,7 @@ export async function getBattingBySeason(playerId: number): Promise<SeasonBattin
       COUNT(*) FILTER (WHERE d."isLegal" AND d."batRuns" = 0)::int AS "dots"
     FROM deliveries d
     WHERE d."batterId" = ${playerId}
+    AND NOT d."isSuperOver"
     GROUP BY d."season"
     ORDER BY d."season"
   `
@@ -63,6 +64,7 @@ export async function getBowlingBySeason(playerId: number): Promise<SeasonBowlin
       COUNT(*) FILTER (WHERE d."isLegal" AND d."totalRuns" = 0)::int AS "dots"
     FROM deliveries d
     WHERE d."bowlerId" = ${playerId}
+  AND NOT d."isSuperOver"
     GROUP BY d."season"
     ORDER BY d."season"
   `

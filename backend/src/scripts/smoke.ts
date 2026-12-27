@@ -1,10 +1,10 @@
-/**
+﻿/**
  * Contract smoke test: hits every endpoint once and asserts the status
  * and a key value. Run it with the API up:
  *
  *   npm run smoke
  *
- * Exits 1 if anything drifts. This is not a unit test — it's the cheap
+ * Exits 1 if anything drifts. This is not a unit test â€” it's the cheap
  * net that catches "we changed a service and broke three endpoints".
  */
 
@@ -72,7 +72,7 @@ const checks: Check[] = [
     name: "players/112/profile (career)",
     path: "/api/players/112/profile",
     expect: 200,
-    verify: (b) => (b?.data?.batting?.runs === 9346 ? null : `runs=${b?.data?.batting?.runs}`),
+    verify: (b) => (b?.data?.batting?.runs === 9336 ? null : `runs=${b?.data?.batting?.runs}`),
   },
   {
     name: "players/112/profile (2024)",
@@ -125,7 +125,7 @@ const checks: Check[] = [
     path: "/api/compare/batting?aId=112&bId=170",
     expect: 200,
     verify: (b) =>
-      b?.a?.stats?.runs === 9346 && b?.leaders?.sr === "b"
+      b?.a?.stats?.runs === 9336 && b?.leaders?.sr === "b"
         ? null
         : `runs=${b?.a?.stats?.runs}, srLeader=${b?.leaders?.sr}`,
   },
@@ -153,8 +153,8 @@ const checks: Check[] = [
       b?.b?.qualified === true &&
       b?.axes?.length === 6 &&
       b?.axes?.[0]?.key === "runs" &&
-      b?.axes?.[0]?.a?.value === 9346 &&
-      b?.axes?.[0]?.b?.value === 5828 &&
+      b?.axes?.[0]?.a?.value === 9336 &&
+      b?.axes?.[0]?.b?.value === 5815 &&
       b?.axes?.[0]?.b?.percentile === 99
         ? null
         : JSON.stringify({
@@ -174,9 +174,9 @@ const checks: Check[] = [
       b?.axes?.length === 5 &&
       b?.axes?.[0]?.key === "wickets" &&
       b?.axes?.[0]?.a?.value === 233 &&
-      b?.axes?.[0]?.b?.value === 209 &&
+      b?.axes?.[0]?.b?.value === 207 &&
       b?.axes?.[1]?.a?.value === 8.18 &&
-      b?.axes?.[1]?.b?.value === 6.93 &&
+      b?.axes?.[1]?.b?.value === 6.92 &&
       b?.axes?.[1]?.b?.percentile === 97
         ? null
         : JSON.stringify({
@@ -212,7 +212,7 @@ const checks: Check[] = [
     path: "/api/leaderboards/batting/runs?limit=3",
     expect: 200,
     verify: (b) =>
-      b?.data?.[0]?.value === 9346 && b?.data?.[0]?.id === 112
+      b?.data?.[0]?.value === 9336 && b?.data?.[0]?.id === 112
         ? null
         : JSON.stringify(b?.data?.[0]),
   },

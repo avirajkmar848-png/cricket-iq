@@ -11,8 +11,8 @@ export type CompareRowConfig<Stats> = {
 }
 
 type Props<Stats> = {
-  a: { name: string; stats: Stats }
-  b: { name: string; stats: Stats }
+  a: { name: string; stats: Stats | null }
+  b: { name: string; stats: Stats | null }
   rows: CompareRowConfig<Stats>[]
   leaders: Partial<Record<string, Leader>>
 }
@@ -37,11 +37,13 @@ export default function CompareTable<Stats>({
         </thead>
 
         <tbody className="divide-y divide-slate-800">
-          {rows.map((row) => {
-            const aOff = row.unavailable?.(a.stats) ?? false
-            const bOff = row.unavailable?.(b.stats) ?? false
+                    {rows.map((row) => {
+            const aOff = !a.stats || (row.unavailable?.(a.stats) ?? false)
+            const bOff = !b.stats || (row.unavailable?.(b.stats) ?? false)
             const leader =
               row.scored && !aOff && !bOff ? leaders[row.key] : undefined
+            const aCell = a.stats && !aOff ? row.format(a.stats) : '—'
+            const bCell = b.stats && !bOff ? row.format(b.stats) : '—'
 
             const cellClass = (side: 'a' | 'b', off: boolean) =>
               `${CELL} ${
@@ -55,15 +57,12 @@ export default function CompareTable<Stats>({
             return (
               <tr key={row.key} className="hover:bg-slate-900/60">
                 <td className="px-4 py-3 text-slate-400">{row.label}</td>
-                <td className={cellClass('a', aOff)}>
-                  {aOff ? '—' : row.format(a.stats)}
-                </td>
-                <td className={cellClass('b', bOff)}>
-                  {bOff ? '—' : row.format(b.stats)}
-                </td>
+                <td className={cellClass('a', aOff)}>{aCell}</td>
+                <td className={cellClass('b', bOff)}>{bCell}</td>
               </tr>
             )
           })}
+
         </tbody>
       </table>
     </div>

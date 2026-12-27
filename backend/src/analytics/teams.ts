@@ -1,3 +1,4 @@
+import { Prisma } from '../generated/prisma/client.js'
 import { prisma } from '../lib/prisma.js'
 import {
   round,
@@ -69,11 +70,59 @@ export type TeamProfile = {
  * schema stores this, so it was verified against the real winners list before
  * shipping: 2008 Rajasthan through 2025 Bengaluru, 19 for 19 correct.
  */
-const CHAMPIONS_SQL = `
-  WITH ranked AS (
+/**
+ * Resolve each match's winner once: matches.winnerId when present, otherwise
+ * the winner of the LAST Super Over pair (same rule as matches.ts).
+ */
+const matchOutcomesCte = Prisma.sql`
+  so AS (
+    SELECT d."matchId", d.inning,
+           max(d."battingTeamId")::int AS team_id,
+           sum(d."totalRuns")::int AS runs,
+           max(d."cumWickets")::int AS wickets
+    FROM deliveries d
+    WHERE d."isSuperOver"
+    GROUP BY d."matchId", d.inning
+  ),
+  so_ranked AS (
+    SELECT so.*,
+           row_number() OVER (PARTITION BY so."matchId" ORDER BY so.inning DESC) AS rn
+    FROM so
+  ),
+  so_pair AS (
+    SELECT r."matchId",
+           max(r.team_id) FILTER (WHERE r.rn = 2) AS first_id,
+           max(r.runs) FILTER (WHERE r.rn = 2) AS first_runs,
+           max(r.wickets) FILTER (WHERE r.rn = 2) AS first_wk,
+           max(r.team_id) FILTER (WHERE r.rn = 1) AS chase_id,
+           max(r.runs) FILTER (WHERE r.rn = 1) AS chase_runs,
+           max(r.wickets) FILTER (WHERE r.rn = 1) AS chase_wk
+    FROM so_ranked r
+    WHERE r.rn <= 2
+    GROUP BY r."matchId"
+  ),
+  match_outcomes AS (
+    SELECT m.id, m.season, m.date, m."team1Id", m."team2Id",
+           COALESCE(
+             m."winnerId",
+             CASE
+               WHEN p.chase_runs > p.first_runs THEN p.chase_id
+               WHEN p.first_runs > p.chase_runs THEN p.first_id
+               WHEN p.chase_wk < p.first_wk THEN p.chase_id
+               WHEN p.first_wk < p.chase_wk THEN p.first_id
+             END
+           ) AS "winnerId"
+    FROM matches m
+    LEFT JOIN so_pair p ON p."matchId" = m.id
+  )
+`
+
+const CHAMPIONS_QUERY = Prisma.sql`
+  WITH ${matchOutcomesCte},
+  ranked AS (
     SELECT "season", "winnerId",
            row_number() OVER (PARTITION BY "season" ORDER BY "date" DESC, id DESC) AS rn
-    FROM matches
+    FROM match_outcomes
   )
   SELECT "season", "winnerId" FROM ranked
   WHERE rn = 1 AND "winnerId" IS NOT NULL
@@ -85,7 +134,7 @@ function winPct(won: number, played: number) {
 }
 
 export async function listTeamsWithRecords(): Promise<TeamListItem[]> {
-  const [teams, champions] = await Promise.all([
+    const [teams, champions] = await Promise.all([
     prisma.$queryRaw<
       {
         id: number
@@ -95,23 +144,25 @@ export async function listTeamsWithRecords(): Promise<TeamListItem[]> {
         wins: number
         seasons: number[]
       }[]
-    >`
+    >(Prisma.sql`
+      WITH ${matchOutcomesCte}
       SELECT
         t.id,
         t.name,
         t."shortName",
-        count(m.id)::int AS "matches",
-        count(m.id) FILTER (WHERE m."winnerId" = t.id)::int AS "wins",
+        count(mo.id)::int AS "matches",
+        count(mo.id) FILTER (WHERE mo."winnerId" = t.id)::int AS "wins",
         COALESCE(
-          array_agg(DISTINCT m."season" ORDER BY m."season"),
+          array_agg(DISTINCT mo.season ORDER BY mo.season),
           ARRAY[]::int[]
         ) AS "seasons"
       FROM teams t
-      LEFT JOIN matches m ON m."team1Id" = t.id OR m."team2Id" = t.id
+      LEFT JOIN match_outcomes mo
+        ON mo."team1Id" = t.id OR mo."team2Id" = t.id
       GROUP BY t.id, t.name, t."shortName"
       ORDER BY "wins" DESC, t.name
-    `,
-    prisma.$queryRawUnsafe<{ season: number; winnerId: number }[]>(CHAMPIONS_SQL),
+    `),
+    prisma.$queryRaw<{ season: number; winnerId: number }[]>(CHAMPIONS_QUERY),
   ])
 
   const titlesByTeam = new Map<number, number[]>()
@@ -128,7 +179,7 @@ export async function listTeamsWithRecords(): Promise<TeamListItem[]> {
 }
 
 export async function getTeamProfile(id: number): Promise<TeamProfile | null> {
-  const headers = await prisma.$queryRaw<
+    const headers = await prisma.$queryRaw<
     {
       id: number
       name: string
@@ -140,31 +191,33 @@ export async function getTeamProfile(id: number): Promise<TeamProfile | null> {
       firstSeason: number | null
       lastSeason: number | null
     }[]
-  >`
+  >(Prisma.sql`
+    WITH ${matchOutcomesCte}
     SELECT
       t.id,
       t.name,
       t."shortName",
-      count(m.id)::int AS "played",
-      count(m.id) FILTER (WHERE m."winnerId" = t.id)::int AS "won",
-      count(m.id) FILTER (
-        WHERE m."winnerId" IS NOT NULL AND m."winnerId" <> t.id
+      count(mo.id)::int AS "played",
+      count(mo.id) FILTER (WHERE mo."winnerId" = t.id)::int AS "won",
+      count(mo.id) FILTER (
+        WHERE mo."winnerId" IS NOT NULL AND mo."winnerId" <> t.id
       )::int AS "lost",
-      count(m.id) FILTER (WHERE m."winnerId" IS NULL)::int AS "noResult",
-      min(m."season") AS "firstSeason",
-      max(m."season") AS "lastSeason"
+      count(mo.id) FILTER (WHERE mo."winnerId" IS NULL)::int AS "noResult",
+      min(mo.season) AS "firstSeason",
+      max(mo.season) AS "lastSeason"
     FROM teams t
-    LEFT JOIN matches m ON m."team1Id" = t.id OR m."team2Id" = t.id
+    LEFT JOIN match_outcomes mo
+      ON mo."team1Id" = t.id OR mo."team2Id" = t.id
     WHERE t.id = ${id}
     GROUP BY t.id, t.name, t."shortName"
-  `
+  `)
 
   const header = headers[0]
   if (!header) return null
 
   const [seasons, headToHead, venues, battingRows, bowlingRows, titleRows] =
     await Promise.all([
-      prisma.$queryRaw<
+            prisma.$queryRaw<
         {
           season: number
           played: number
@@ -172,21 +225,23 @@ export async function getTeamProfile(id: number): Promise<TeamProfile | null> {
           lost: number
           noResult: number
         }[]
-      >`
+      >(Prisma.sql`
+        WITH ${matchOutcomesCte}
         SELECT
-          m."season",
+          mo."season",
           count(*)::int AS "played",
-          count(*) FILTER (WHERE m."winnerId" = ${id})::int AS "won",
+          count(*) FILTER (WHERE mo."winnerId" = ${id})::int AS "won",
           count(*) FILTER (
-            WHERE m."winnerId" IS NOT NULL AND m."winnerId" <> ${id}
+            WHERE mo."winnerId" IS NOT NULL AND mo."winnerId" <> ${id}
           )::int AS "lost",
-          count(*) FILTER (WHERE m."winnerId" IS NULL)::int AS "noResult"
-        FROM matches m
-        WHERE m."team1Id" = ${id} OR m."team2Id" = ${id}
-        GROUP BY m."season"
-        ORDER BY m."season"
-      `,
-      prisma.$queryRaw<
+          count(*) FILTER (WHERE mo."winnerId" IS NULL)::int AS "noResult"
+        FROM match_outcomes mo
+        WHERE mo."team1Id" = ${id} OR mo."team2Id" = ${id}
+        GROUP BY mo."season"
+        ORDER BY mo."season"
+      `),
+
+            prisma.$queryRaw<
         {
           id: number
           name: string
@@ -196,27 +251,28 @@ export async function getTeamProfile(id: number): Promise<TeamProfile | null> {
           lost: number
           noResult: number
         }[]
-      >`
+      >(Prisma.sql`
+        WITH ${matchOutcomesCte}
         SELECT
           o.id,
           o.name,
           o."shortName",
           count(*)::int AS "played",
-          count(*) FILTER (WHERE m."winnerId" = ${id})::int AS "won",
+          count(*) FILTER (WHERE mo."winnerId" = ${id})::int AS "won",
           count(*) FILTER (
-            WHERE m."winnerId" IS NOT NULL AND m."winnerId" <> ${id}
+            WHERE mo."winnerId" IS NOT NULL AND mo."winnerId" <> ${id}
           )::int AS "lost",
-          count(*) FILTER (WHERE m."winnerId" IS NULL)::int AS "noResult"
-        FROM matches m
+          count(*) FILTER (WHERE mo."winnerId" IS NULL)::int AS "noResult"
+        FROM match_outcomes mo
         JOIN teams o
           ON o.id = CASE
-               WHEN m."team1Id" = ${id} THEN m."team2Id"
-               ELSE m."team1Id"
+               WHEN mo."team1Id" = ${id} THEN mo."team2Id"
+               ELSE mo."team1Id"
              END
-        WHERE m."team1Id" = ${id} OR m."team2Id" = ${id}
+        WHERE mo."team1Id" = ${id} OR mo."team2Id" = ${id}
         GROUP BY o.id, o.name, o."shortName"
         ORDER BY "played" DESC, o.name
-      `,
+      `),
       prisma.$queryRaw<{ name: string; matches: number }[]>`
         SELECT v.name, count(*)::int AS "matches"
         FROM matches m
@@ -240,6 +296,7 @@ export async function getTeamProfile(id: number): Promise<TeamProfile | null> {
         FROM deliveries d
         JOIN players p ON p.id = d."batterId"
         WHERE d."battingTeamId" = ${id}
+        AND NOT d."isSuperOver"
         GROUP BY p.id, p.name
         ORDER BY "runs" DESC, "balls" DESC
         LIMIT 30
@@ -266,13 +323,12 @@ export async function getTeamProfile(id: number): Promise<TeamProfile | null> {
         FROM deliveries d
         JOIN players p ON p.id = d."bowlerId"
         WHERE d."bowlingTeamId" = ${id}
+        AND NOT d."isSuperOver"
         GROUP BY p.id, p.name
         ORDER BY "wickets" DESC, "balls" ASC
         LIMIT 30
       `,
-      prisma.$queryRawUnsafe<{ season: number; winnerId: number }[]>(
-        CHAMPIONS_SQL,
-      ),
+            prisma.$queryRaw<{ season: number; winnerId: number }[]>(CHAMPIONS_QUERY),
     ])
 
   const titles = titleRows

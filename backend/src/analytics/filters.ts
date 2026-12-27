@@ -18,6 +18,7 @@ export function filterSql(filter: StatsFilter): Prisma.Sql {
   return Prisma.sql`
     AND (${season}::int IS NULL OR d."season" = ${season}::int)
     AND (${phase}::text IS NULL OR d."phase"::text = ${phase}::text)
+    AND (${phase}::text = 'SUPEROVER' OR NOT d."isSuperOver")
     AND (${venue}::text IS NULL OR v.name = ${venue}::text)
     AND (${opponent}::text IS NULL OR opp.name = ${opponent}::text)
     AND (${bowlingType}::text IS NULL OR bp."bowlingType"::text = ${bowlingType}::text)

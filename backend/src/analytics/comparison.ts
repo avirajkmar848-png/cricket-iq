@@ -10,8 +10,8 @@ import {getPlayerMilestones, type PlayerMilestones} from './milestones.js'
 export type Leader = 'a' | 'b' | 'tie'
 
 export type Comparison<Stats> = {
-  a: { name: string; stats: Stats }
-  b: { name: string; stats: Stats }
+  a: { name: string; stats: Stats | null }
+  b: { name: string; stats: Stats | null }
   leaders: Record<string, Leader>
 }
 
@@ -76,34 +76,47 @@ function scoreLeaders<T>(a: T, b: T, metrics: MetricSpec<T>[]): Record<string, L
 
 export type PlayerRef = { id: number; name: string }
 
+/** No deliveries in this discipline/selection is not an error — return null. */
+async function statsOrNull<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await promise
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('No ')) return null
+    throw error
+  }
+}
+
 export async function compareBatting(
   a: PlayerRef,
   b: PlayerRef,
   filter: StatsFilter = {},
 ): Promise<Comparison<CompareBattingStats>> {
   const [aStats, bStats, aMilestones, bMilestones] = await Promise.all([
-    getBattingStats(a.id, filter),
-    getBattingStats(b.id, filter),
+    statsOrNull(getBattingStats(a.id, filter)),
+    statsOrNull(getBattingStats(b.id, filter)),
     getPlayerMilestones(a.id, filter.season),
     getPlayerMilestones(b.id, filter.season),
   ])
 
-  const aFull: CompareBattingStats = {
-    ...aStats,
-    centuries: aMilestones.centuries,
-    fifties: aMilestones.fifties,
-  }
-  const bFull: CompareBattingStats = {
-    ...bStats,
-    centuries: bMilestones.centuries,
-    fifties: bMilestones.fifties,
-  }
-
+  const aFull: CompareBattingStats | null = aStats
+    ? {
+        ...aStats,
+        centuries: aMilestones.centuries,
+        fifties: aMilestones.fifties,
+      }
+    : null
+  const bFull: CompareBattingStats | null = bStats
+    ? {
+        ...bStats,
+        centuries: bMilestones.centuries,
+        fifties: bMilestones.fifties,
+      }
+    : null
 
   return {
-    a: { name: a.name, stats: aFull},
+    a: { name: a.name, stats: aFull },
     b: { name: b.name, stats: bFull },
-    leaders: scoreLeaders(aFull, bFull, BATTING_SCORED),
+    leaders: aFull && bFull ? scoreLeaders(aFull, bFull, BATTING_SCORED) : {},
   }
 }
 
@@ -113,26 +126,30 @@ export async function compareBowling(
   filter: StatsFilter = {},
 ): Promise<Comparison<CompareBowlingStats>> {
   const [aStats, bStats, aMilestones, bMilestones] = await Promise.all([
-    getBowlingStats(a.id, filter),
-    getBowlingStats(b.id, filter),
+    statsOrNull(getBowlingStats(a.id, filter)),
+    statsOrNull(getBowlingStats(b.id, filter)),
     getPlayerMilestones(a.id, filter.season),
     getPlayerMilestones(b.id, filter.season),
   ])
 
-  const aFull: CompareBowlingStats = {
-    ...aStats,
-    fiveWicketHauls: aMilestones.fiveWicketHauls,
-    fourWicketHauls: aMilestones.fourWicketHauls,
-  }
-  const bFull: CompareBowlingStats = {
-    ...bStats,
-    fiveWicketHauls: bMilestones.fiveWicketHauls,
-    fourWicketHauls: bMilestones.fourWicketHauls,
-  }
+  const aFull: CompareBowlingStats | null = aStats
+    ? {
+        ...aStats,
+        fiveWicketHauls: aMilestones.fiveWicketHauls,
+        fourWicketHauls: aMilestones.fourWicketHauls,
+      }
+    : null
+  const bFull: CompareBowlingStats | null = bStats
+    ? {
+        ...bStats,
+        fiveWicketHauls: bMilestones.fiveWicketHauls,
+        fourWicketHauls: bMilestones.fourWicketHauls,
+      }
+    : null
 
   return {
     a: { name: a.name, stats: aFull },
     b: { name: b.name, stats: bFull },
-    leaders: scoreLeaders(aFull, bFull, BOWLING_SCORED),
+    leaders: aFull && bFull ? scoreLeaders(aFull, bFull, BOWLING_SCORED) : {},
   }
 }

@@ -46,10 +46,7 @@ export const getBattingCompareHandler = async (
       ...result,
     })
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('No ')) {
-      res.status(404).json({ success: false, message: error.message })
-      return
-    }
+   
 
     console.error(error)
     res.status(500).json({
@@ -97,11 +94,7 @@ export const getBowlingCompareHandler = async (
       ...result,
     })
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('No ')) {
-      res.status(404).json({ success: false, message: error.message })
-      return
-    }
-
+   
     console.error(error)
     res.status(500).json({
       success: false,

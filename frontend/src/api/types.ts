@@ -189,7 +189,7 @@ export type Leader = 'a' | 'b' | 'tie'
 export type ComparisonSide<Stats> = {
   id: number
   name: string
-  stats: Stats
+  stats: Stats | null
 }
 
 export type CompareResponse<Stats> = {

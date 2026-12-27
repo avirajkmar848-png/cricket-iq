@@ -271,6 +271,22 @@ export default function ComparePage() {
             </span>
           </div>
 
+                    {(!result.a.stats || !result.b.stats) && (
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+              No {discipline} data for{' '}
+              {[
+                !result.a.stats ? result.a.name : null,
+                !result.b.stats ? result.b.name : null,
+              ]
+                .filter(Boolean)
+                .join(' and ')}{' '}
+              {season ? `in the ${season} season` : 'across all seasons'}. Their
+              side is shown as —.
+            </p>
+          )}
+
+
+
                     {radarLoading && (
             <p className="text-xs text-slate-500">Building percentile profile…</p>
           )}

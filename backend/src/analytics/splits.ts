@@ -131,6 +131,7 @@ export async function getBattingSplit(
     JOIN venues v ON v.id = d."venueId"
     JOIN teams opp ON opp.id = d."bowlingTeamId"
     WHERE p.name = ${playerName}
+    AND NOT d."isSuperOver"
       AND (${season}::int IS NULL OR d."season" = ${season}::int)
       AND (${venue}::text IS NULL OR v.name = ${venue}::text)
       AND (${opponent}::text IS NULL OR opp.name = ${opponent}::text)
@@ -188,6 +189,7 @@ export async function getBowlingSplit(
     JOIN venues v ON v.id = d."venueId"
     JOIN teams opp ON opp.id = d."battingTeamId"
     WHERE bp.name = ${playerName}
+    AND NOT d."isSuperOver"
       AND (${season}::int IS NULL OR d."season" = ${season}::int)
       AND (${venue}::text IS NULL OR v.name = ${venue}::text)
       AND (${opponent}::text IS NULL OR opp.name = ${opponent}::text)

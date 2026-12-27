@@ -97,6 +97,7 @@ export async function getBattingStats(
     WHERE d."batterId" = ${playerId}
       AND (${season}::int IS NULL OR d."season" = ${season}::int)
       AND (${phase}::text IS NULL OR d."phase"::text = ${phase}::text)
+      AND (${phase}::text = 'SUPEROVER' OR NOT d."isSuperOver")
       AND (${venue}::text IS NULL OR v.name = ${venue}::text)
       AND (${opponent}::text IS NULL OR opp.name = ${opponent}::text)
       AND (${bowlingType}::text IS NULL OR bp."bowlingType"::text = ${bowlingType}::text)
@@ -109,6 +110,8 @@ export async function getBattingStats(
 
   return toBattingStats(row)
 }
+
+
 
 export async function getBowlingStats(
   playerId: number,
@@ -141,9 +144,10 @@ export async function getBowlingStats(
     JOIN players p ON p.id = d."bowlerId"
     JOIN venues v ON v.id = d."venueId"
     JOIN teams opp ON opp.id = d."battingTeamId"
-    WHERE d."bowlerId" = ${playerId}
+       WHERE d."bowlerId" = ${playerId}
       AND (${season}::int IS NULL OR d."season" = ${season}::int)
       AND (${phase}::text IS NULL OR d."phase"::text = ${phase}::text)
+      AND (${phase}::text = 'SUPEROVER' OR NOT d."isSuperOver")
       AND (${venue}::text IS NULL OR v.name = ${venue}::text)
       AND (${opponent}::text IS NULL OR opp.name = ${opponent}::text)
       AND (${bowlingType}::text IS NULL OR p."bowlingType"::text = ${bowlingType}::text)

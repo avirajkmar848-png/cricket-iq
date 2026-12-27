@@ -1,4 +1,4 @@
-name,country
+﻿name,country
 A Ashish Reddy,India
 A Badoni,India
 A Chandila,India
@@ -43,11 +43,11 @@ AC Blizzard,Australia
 AC Gilchrist,Australia
 AC Thomas,South Africa
 AC Voges,Australia
-AD Hales,Australia
-AD Mascarenhas,New Zealand
+AD Hales,England
+AD Mascarenhas,England
 AD Mathews,Sri Lanka
 AD Nath,India
-AD Russell,Australia
+AD Russell,West Indies
 AF Milne,New Zealand
 AG Murtaza,India
 AG Paunikar,India
@@ -145,7 +145,7 @@ C Sakariya,India
 CA Ingram,South Africa
 CA Lynn,Australia
 CA Pujara,India
-CH Gayle,Australia
+CH Gayle,West Indies
 CH Morris,South Africa
 CJ Anderson,New Zealand
 CJ Dala,South Africa
@@ -190,14 +190,14 @@ DJ Malan,England
 DJ Mitchell,New Zealand
 DJ Muthuswami,India
 DJ Thornely,Australia
-DJ Willey,New Zealand
+DJ Willey,England
 DJG Sammy,West Indies
 DJM Short,Australia
 DL Chahar,India
 DL Vettori,New Zealand
 DM Bravo,West Indies
 DNT Zoysa,Sri Lanka
-DP Conway,South Africa
+DP Conway,New Zealand
 DP Nannes,Australia
 DP Vijaykumar,India
 DPMD Jayawardene,Sri Lanka
@@ -286,7 +286,7 @@ JA Richardson,Australia
 Jalaj S Saxena,India
 Jaskaran Singh,India
 JC Archer,England
-JC Buttler,Australia
+JC Buttler,England
 JD Ryder,New Zealand
 JD Unadkat,India
 JDP Oram,New Zealand
@@ -325,7 +325,7 @@ K Upadhyay,India
 K Yadav,India
 KA Jamieson,New Zealand
 KA Maharaj,South Africa
-KA Pollard,Australia
+KA Pollard,West Indies
 KAJ Roach,West Indies
 Kamran Akmal,Pakistan
 Kamran Khan,India
@@ -340,7 +340,7 @@ KD Karthik,India
 KH Pandya,India
 KJ Abbott,South Africa
 KK Ahmed,India
-KK Cooper,India
+KK Cooper,West Indies
 KK Nair,India
 KL Nagarkoti,India
 KL Rahul,India
@@ -349,7 +349,7 @@ KM Jadhav,India
 KMA Paul,West Indies
 KMDN Kulasekara,Sri Lanka
 KP Appanna,India
-KP Pietersen,South Africa
+KP Pietersen,England
 KR Mayers,West Indies
 KR Sen,India
 Krish Bhagat,India
@@ -365,7 +365,7 @@ KW Richardson,Australia
 L Ablish,India
 L Balaji,India
 L Ngidi,South Africa
-L Ronchi,Australia
+L Ronchi,New Zealand
 L Wood,England
 LA Carseldine,Australia
 LA Pomersbach,Australia
@@ -425,7 +425,7 @@ Misbah-ul-Haq,Pakistan
 MJ Clarke,Australia
 MJ Guptill,New Zealand
 MJ Henry,New Zealand
-MJ Lumb,South Africa
+MJ Lumb,England
 MJ McClenaghan,New Zealand
 MJ Owen,Australia
 MJ Santner,New Zealand
@@ -437,7 +437,7 @@ ML Hayden,Australia
 MM Ali,England
 MM Patel,India
 MM Sharma,India
-MN Samuels,Australia
+MN Samuels,West Indies
 MN van Wyk,South Africa
 Mohammad Ashraful,Bangladesh
 Mohammad Asif,Pakistan
@@ -548,7 +548,7 @@ R Minz,India
 R Ninan,India
 R Parag,India
 R Powell,West Indies
-R Rampaul,India
+R Rampaul,West Indies
 R Ravindra,New Zealand
 R Sai Kishore,India
 R Sanjay Yadav,India
@@ -585,7 +585,7 @@ RJW Topley,England
 RK Bhui,India
 RK Singh,India
 RM Patidar,India
-RN ten Doeschate,South Africa
+RN ten Doeschate,Netherlands
 RP Meredith,Australia
 RP Singh,India
 RR Bhatkal,India
@@ -690,7 +690,7 @@ Sohail Tanvir,Pakistan
 SP Fleming,New Zealand
 SP Goswami,India
 SP Jackson,India
-SP Narine,Australia
+SP Narine,West Indies
 SPD Smith,Australia
 SR Dubey,India
 SR Tendulkar,India
@@ -736,7 +736,7 @@ Tejas Baroka,India
 TG Southee,New Zealand
 TH David,Australia
 Tilak Varma,India
-TK Curran,South Africa
+TK Curran,England
 TL Seifert,New Zealand
 TL Suman,India
 TM Dilshan,Sri Lanka
