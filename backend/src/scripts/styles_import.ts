@@ -11,6 +11,7 @@
  * - safe to re-run (updates by unique player name)
  */
 import { existsSync, readFileSync } from 'node:fs'
+import { Prisma } from '../generated/prisma/client.js'
 import { resolve } from 'node:path'
 
 import { prisma } from '../lib/prisma.js'
@@ -168,27 +169,37 @@ async function main() {
     process.exitCode = 1
     return
   }
-
-  for (const group of chunk(stylePlan, 100)) {
-    await prisma.$transaction(
-      group.map((item) =>
-        prisma.player.update({
-          where: { id: item.id },
-          data: { bowlingStyle: item.style, bowlingType: item.type },
-        }),
+    if (stylePlan.length > 0) {
+    const values = Prisma.join(
+      stylePlan.map(
+        (item) =>
+          Prisma.sql`(${item.id}::int, ${item.style}::text, ${item.type}::"BowlingType")`,
       ),
     )
+
+    await prisma.$executeRaw(Prisma.sql`
+      UPDATE players AS p
+      SET "bowlingStyle" = v.style,
+          "bowlingType" = v.type
+      FROM (VALUES ${values}) AS v(id, style, type)
+      WHERE p.id = v.id
+    `)
   }
 
-  for (const group of chunk(handPlan, 100)) {
-    await prisma.$transaction(
-      group.map((item) =>
-        prisma.player.update({
-          where: { id: item.id },
-          data: { battingHand: item.hand },
-        }),
+  if (handPlan.length > 0) {
+    const values = Prisma.join(
+      handPlan.map(
+        (item) =>
+          Prisma.sql`(${item.id}::int, ${item.hand}::"BattingHand")`,
       ),
     )
+
+    await prisma.$executeRaw(Prisma.sql`
+      UPDATE players AS p
+      SET "battingHand" = v.hand
+      FROM (VALUES ${values}) AS v(id, hand)
+      WHERE p.id = v.id
+    `)
   }
 
   const breakdown = await prisma.$queryRaw<

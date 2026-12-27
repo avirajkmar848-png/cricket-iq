@@ -8,6 +8,7 @@
  * to re-run.
  */
 import { readFileSync } from 'node:fs'
+import { Prisma } from '../generated/prisma/client.js'
 import { resolve } from 'node:path'
 
 import { prisma } from '../lib/prisma.js'
@@ -80,18 +81,20 @@ async function main() {
     }
     plan.push({ id, country: row.country })
   }
-
-  for (let i = 0; i < plan.length; i += 100) {
-    await prisma.$transaction(
-      plan.slice(i, i + 100).map((item) =>
-        prisma.player.update({
-          where: { id: item.id },
-          data: { country: item.country },
-        }),
+    if (plan.length > 0) {
+    const values = Prisma.join(
+      plan.map(
+        (item) => Prisma.sql`(${item.id}::int, ${item.country}::text)`,
       ),
     )
-  }
 
+    await prisma.$executeRaw(Prisma.sql`
+      UPDATE players AS p
+      SET country = v.country
+      FROM (VALUES ${values}) AS v(id, country)
+      WHERE p.id = v.id
+    `)
+  }
   const filled = await prisma.player.count({ where: { country: { not: null } } })
 
   console.log(`countries written   : ${plan.length}`)
